@@ -2073,7 +2073,12 @@ export function applyEventToConversation(
       };
     }
 
-    case "session/named": {
+    case "session/named":
+    case "mare-gui-auto-title/session-named": {
+      const targetSid = asString(data.session_id);
+      if (targetSid && targetSid !== conv.sessionId) {
+        return { conversation: conv };
+      }
       const nextName = asString(data.name)?.trim();
       if (!nextName) return { conversation: conv };
       return {

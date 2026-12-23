@@ -51,6 +51,8 @@ import {
   requestNotificationPermission,
 } from "./notifications.js";
 import {
+  AUTO_TITLE_ENABLED_OPTION_KEY,
+  AUTO_TITLE_MODEL_OPTION_KEY,
   useUserPreferences,
   type FontScalePreset,
   type TranscriptWidthPreset,
@@ -255,7 +257,7 @@ function SettingToggle({
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={cn(
-          "cds-focus-ring relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50",
+          "cds-focus-ring relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full outline-none transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50",
           checked ? "bg-fill-brand" : "bg-alpha-2",
         )}
       >
@@ -339,7 +341,7 @@ function SegmentedChoiceRow({
               disabled={disabled}
               onClick={() => onSelect(choice.value)}
               className={cn(
-                "cds-focus-ring h-[24px] cursor-pointer rounded-[6px] px-2.5 text-[12px] font-normal transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+                "cds-focus-ring h-[24px] cursor-pointer rounded-[6px] px-2.5 text-[12px] font-normal outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-50",
                 active
                   ? "bg-surface-3 text-primary shadow-xs"
                   : "text-secondary hover:text-primary",
@@ -520,6 +522,31 @@ export function SettingsDialog({
 
   // Curated Mare option effective values
   const curatedOptions = mareSnapshot?.options ?? [];
+  const hasAutoTitlePlugin = useMemo(
+    () =>
+      curatedOptions.some(
+        (o) =>
+          o.key === AUTO_TITLE_ENABLED_OPTION_KEY ||
+          o.key === AUTO_TITLE_MODEL_OPTION_KEY ||
+          (o.key === "plugins" &&
+            Boolean(
+              (o.effective as Record<string, unknown> | undefined)?.[
+                "mare-gui-auto-title"
+              ] ??
+                (o.defaultValue as Record<string, unknown> | undefined)?.[
+                  "mare-gui-auto-title"
+                ],
+            )),
+      ),
+    [curatedOptions],
+  );
+  const readyModels = useMemo(
+    () => models.filter((m) => m.available && m.ready),
+    [models],
+  );
+  const hasSavedUnlistedAutoTitleModel =
+    Boolean(prefs.autoTitleModel) &&
+    !readyModels.some((m) => m.ref === prefs.autoTitleModel);
   const cacheRetentionRaw = resolveCuratedOptionValue(
     curatedOptions,
     "cache_retention",
@@ -1206,6 +1233,76 @@ export function SettingsDialog({
                   onChange={(reducedMotion) => update({ reducedMotion })}
                 />
 
+                {/* Session titles */}
+                <div className="py-3">
+                  <div className="mb-1 text-[12px] font-medium text-secondary cds-weight-medium">
+                    Session titles
+                  </div>
+                  <SettingToggle
+                    label="Auto-generate session titles"
+                    description="Automatically generate a short title after the first completed reply using the bundled Mare plugin."
+                    checked={prefs.autoTitleEnabled}
+                    saved={savedKey === "auto-title-enabled"}
+                    onChange={(autoTitleEnabled) => {
+                      update({ autoTitleEnabled });
+                      flashSavedKey("auto-title-enabled");
+                    }}
+                  />
+
+                  {prefs.autoTitleEnabled && (
+                    <div className="flex items-center justify-between gap-4 pt-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 text-[13px] font-medium text-primary cds-weight-medium">
+                          <span>Title model</span>
+                          {savedKey === "auto-title-model" && (
+                            <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                          )}
+                        </div>
+                        <div className="mt-0.5 text-[11.5px] leading-[16px] text-muted">
+                          Model used for generating session titles.
+                        </div>
+                      </div>
+                      <select
+                        aria-label="Title model"
+                        value={prefs.autoTitleModel}
+                        onChange={(e) => {
+                          update({ autoTitleModel: e.target.value });
+                          flashSavedKey("auto-title-model");
+                        }}
+                        className="cds-focus-ring h-7 max-w-[230px] rounded-[7px] border border-border bg-surface-1 px-2 text-[12px] text-primary outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <option value="">Same as session model</option>
+                        {hasSavedUnlistedAutoTitleModel && (
+                          <option value={prefs.autoTitleModel}>
+                            {prefs.autoTitleModel} (saved)
+                          </option>
+                        )}
+                        {readyModels.map((m) => (
+                          <option key={m.ref} value={m.ref}>
+                            {m.name || m.ref}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  {hasLiveEngine &&
+                    mareSnapshot &&
+                    !mareLoading &&
+                    !hasAutoTitlePlugin && (
+                      <div
+                        data-testid="auto-title-plugin-unavailable"
+                        className="mt-2 rounded-[var(--cds-radius)] bg-alpha-1 px-2.5 py-1.5 text-[11.5px] leading-[16px] text-muted"
+                      >
+                        The connected Mare host does not expose the bundled{" "}
+                        <code className="font-mono text-[11px] text-secondary">
+                          mare-gui-auto-title
+                        </code>{" "}
+                        plugin; preferences are saved locally.
+                      </div>
+                    )}
+                </div>
+
                 {/* Keyboard Shortcuts Reference (borderless hairline section) */}
                 <div className="pt-3">
                   <div className="mb-2.5 flex items-center justify-between gap-2">
@@ -1402,7 +1499,7 @@ export function SettingsDialog({
                             );
                           }
                         }}
-                        className="cds-focus-ring h-7 max-w-[230px] rounded-[7px] border border-border bg-surface-1 px-2 text-[12px] text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                        className="cds-focus-ring h-7 max-w-[230px] rounded-[7px] border border-border bg-surface-1 px-2 text-[12px] text-primary outline-none disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {models.length === 0 && (
                           <option value="">No models available</option>
@@ -1506,7 +1603,7 @@ export function SettingsDialog({
                             );
                           }
                         }}
-                        className="cds-focus-ring h-7 max-w-[230px] rounded-[7px] border border-border bg-surface-1 px-2 text-[12px] text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                        className="cds-focus-ring h-7 max-w-[230px] rounded-[7px] border border-border bg-surface-1 px-2 text-[12px] text-primary outline-none disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {permissionModes.length === 0 && (
                           <option value="">Default policy</option>

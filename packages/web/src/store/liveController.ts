@@ -78,6 +78,12 @@ import {
   normalizeSubagentStatus,
 } from "./reducer.js";
 import { emitToast, formatUserError } from "./errors.js";
+import {
+  AUTO_TITLE_ENABLED_OPTION_KEY,
+  AUTO_TITLE_MODEL_OPTION_KEY,
+  getPreferencesSnapshot,
+  subscribeUserPreferences,
+} from "../settings/preferences.js";
 
 export const ACTIVE_SESSION_STORAGE_KEY = "mare-gui.active-session.v1";
 
@@ -1357,6 +1363,11 @@ export function createLiveAppController(
   let cachedModelsList: ModelInfo[] | null = null;
   let cachedCommandsGen = -1;
   let cachedCommandsList: SlashCommandInfo[] | null = null;
+  let autoTitlePluginSupportedGen = -1;
+  let autoTitlePluginSupported: boolean | null = null;
+  let autoTitleProbeInFlight: Promise<boolean> | null = null;
+  let lastAutoTitlePrefEnabled = getPreferencesSnapshot().autoTitleEnabled;
+  let lastAutoTitlePrefModel = getPreferencesSnapshot().autoTitleModel;
 
   // Per-normalized-cwd single-flight deduplication for rapid `+` / `Cmd+N` session creates.
   const createSessionInFlightByCwd = new Map<string, Promise<SessionSummary>>();
@@ -1390,6 +1401,92 @@ export function createLiveAppController(
   let unsubReconnect: Unsubscribe | null = null;
   let unsubTokenRotated: Unsubscribe | null = null;
   let unsubTheme: Unsubscribe | null = null;
+  let unsubPrefs: Unsubscribe | null = null;
+
+  const hasAutoTitlePluginOptions = (
+    optionsMap: Record<string, unknown> | undefined | null,
+  ): boolean => {
+    if (!optionsMap || typeof optionsMap !== "object") return false;
+    if (
+      AUTO_TITLE_ENABLED_OPTION_KEY in optionsMap ||
+      AUTO_TITLE_MODEL_OPTION_KEY in optionsMap
+    ) {
+      return true;
+    }
+    const pluginsEntry = (optionsMap as Record<string, unknown>).plugins;
+    if (
+      pluginsEntry &&
+      typeof pluginsEntry === "object" &&
+      !Array.isArray(pluginsEntry)
+    ) {
+      const nested = (pluginsEntry as Record<string, unknown>)[
+        "mare-gui-auto-title"
+      ];
+      if (nested && typeof nested === "object") return true;
+    }
+    return false;
+  };
+
+  const probeAutoTitlePluginSupport = async (): Promise<boolean> => {
+    if (disposed || client.getState() !== "ready") return false;
+    const gen = client.getConnectionGeneration();
+    if (
+      autoTitlePluginSupportedGen === gen &&
+      autoTitlePluginSupported !== null
+    ) {
+      return autoTitlePluginSupported;
+    }
+    if (autoTitleProbeInFlight) {
+      return autoTitleProbeInFlight;
+    }
+    let probe: Promise<boolean> | null = null;
+    probe = (async () => {
+      try {
+        const res = await client.call<WireConfigDescribeResult>(
+          "config.describe",
+          {},
+        );
+        const supported = hasAutoTitlePluginOptions(res?.options);
+        if (!disposed && client.getConnectionGeneration() === gen) {
+          autoTitlePluginSupportedGen = gen;
+          autoTitlePluginSupported = supported;
+        }
+        return supported;
+      } catch {
+        // External/older hosts without config.describe or plugin support: fail silently
+        return false;
+      } finally {
+        if (autoTitleProbeInFlight === probe) {
+          autoTitleProbeInFlight = null;
+        }
+      }
+    })();
+    autoTitleProbeInFlight = probe;
+    return probe;
+  };
+
+  const syncAutoTitleOptions = async (
+    sessionId?: string | null,
+  ): Promise<void> => {
+    if (disposed || client.getState() !== "ready") return;
+    const targetSessionId =
+      sessionId !== undefined ? sessionId : activeSessionId;
+    if (!targetSessionId) return;
+    const supported = await probeAutoTitlePluginSupport();
+    if (!supported || disposed || client.getState() !== "ready") return;
+    const prefs = getPreferencesSnapshot();
+    try {
+      await client.call("options.set", {
+        session_id: targetSessionId,
+        values: {
+          [AUTO_TITLE_ENABLED_OPTION_KEY]: prefs.autoTitleEnabled,
+          [AUTO_TITLE_MODEL_OPTION_KEY]: prefs.autoTitleModel,
+        },
+      });
+    } catch {
+      // Silently ignore if the session closed or host lacks the plugin
+    }
+  };
 
   const getAccumulators = (sessionId: string): Map<string, ItemDeltaAccumulator> => {
     let map = accumulatorsBySession.get(sessionId);
@@ -2634,6 +2731,11 @@ export function createLiveAppController(
         cachedCommandsGen = -1;
         cachedCommandsList = null;
       }
+      if (autoTitlePluginSupportedGen !== newGen) {
+        autoTitlePluginSupportedGen = -1;
+        autoTitlePluginSupported = null;
+        autoTitleProbeInFlight = null;
+      }
       // Invalidate all pending interactions from older generations immediately!
       const staleSessions = new Set<string>();
       const kept: TrackedPendingInteraction[] = [];
@@ -2781,6 +2883,21 @@ export function createLiveAppController(
     unsubTheme = desktop.theme.onResolvedChange(() => {
       emit();
     });
+
+    const initialPrefs = getPreferencesSnapshot();
+    lastAutoTitlePrefEnabled = initialPrefs.autoTitleEnabled;
+    lastAutoTitlePrefModel = initialPrefs.autoTitleModel;
+    unsubPrefs = subscribeUserPreferences(() => {
+      const next = getPreferencesSnapshot();
+      if (
+        next.autoTitleEnabled !== lastAutoTitlePrefEnabled ||
+        next.autoTitleModel !== lastAutoTitlePrefModel
+      ) {
+        lastAutoTitlePrefEnabled = next.autoTitleEnabled;
+        lastAutoTitlePrefModel = next.autoTitleModel;
+        void syncAutoTitleOptions(activeSessionId);
+      }
+    });
   };
 
   const unbindListeners = () => {
@@ -2791,6 +2908,7 @@ export function createLiveAppController(
     unsubReconnect?.();
     unsubTokenRotated?.();
     unsubTheme?.();
+    unsubPrefs?.();
     unsubState = null;
     unsubGeneration = null;
     unsubReverse = null;
@@ -2798,6 +2916,7 @@ export function createLiveAppController(
     unsubReconnect = null;
     unsubTokenRotated = null;
     unsubTheme = null;
+    unsubPrefs = null;
   };
 
   bindListeners();
@@ -2925,6 +3044,7 @@ export function createLiveAppController(
     await Promise.all([
       refreshSessionMetadata(sessionId),
       maybeAutoRefreshChanges(summary.cwd),
+      syncAutoTitleOptions(sessionId),
     ]);
   };
 
@@ -2982,7 +3102,10 @@ export function createLiveAppController(
 
     if (isReconnect && activeSessionId) {
       await recovery.resubscribeAll();
-      await refreshSessionMetadata(activeSessionId);
+      await Promise.all([
+        refreshSessionMetadata(activeSessionId),
+        syncAutoTitleOptions(activeSessionId),
+      ]);
       const cwd = resolveActiveChangesRoot();
       if (cwd) {
         void maybeAutoRefreshChanges(cwd);
@@ -3106,6 +3229,9 @@ export function createLiveAppController(
     cachedModelsList = null;
     cachedCommandsGen = -1;
     cachedCommandsList = null;
+    autoTitlePluginSupportedGen = -1;
+    autoTitlePluginSupported = null;
+    autoTitleProbeInFlight = null;
     if (lastReportedBusy) {
       lastReportedBusy = false;
       desktop.setBusyState?.(false);
@@ -3252,6 +3378,7 @@ export function createLiveAppController(
           await Promise.all([
             refreshSessionMetadata(summary.sessionId),
             maybeAutoRefreshChanges(summary.cwd),
+            syncAutoTitleOptions(summary.sessionId),
           ]);
           return summary;
         };
@@ -4304,6 +4431,14 @@ export function createLiveAppController(
         let warnings: string[] = [];
 
         if (configRes.status === "fulfilled" && configRes.value) {
+          const gen = client.getConnectionGeneration();
+          const hasAutoTitle = hasAutoTitlePluginOptions(
+            configRes.value.options,
+          );
+          if (!disposed && client.getConnectionGeneration() === gen) {
+            autoTitlePluginSupportedGen = gen;
+            autoTitlePluginSupported = hasAutoTitle;
+          }
           if (
             configRes.value.options &&
             typeof configRes.value.options === "object"
@@ -4319,6 +4454,32 @@ export function createLiveAppController(
             warnings = configRes.value.warnings.filter(
               (w): w is string => typeof w === "string",
             );
+          }
+          if (hasAutoTitle && targetSessionId) {
+            try {
+              const autoTitleRes = await client.call<Record<string, unknown>>(
+                "options.get",
+                {
+                  session_id: targetSessionId,
+                  keys: [
+                    AUTO_TITLE_ENABLED_OPTION_KEY,
+                    AUTO_TITLE_MODEL_OPTION_KEY,
+                  ],
+                  describe: true,
+                },
+              );
+              if (autoTitleRes && typeof autoTitleRes === "object") {
+                for (const [key, desc] of Object.entries(autoTitleRes)) {
+                  const existing = optionsByKey.get(key);
+                  optionsByKey.set(
+                    key,
+                    mapWireOptionDescriptor(key, desc, existing, true),
+                  );
+                }
+              }
+            } catch {
+              // Keep config.describe descriptors if session-scoped lookup fails
+            }
           }
         } else if (configRes.status === "rejected") {
           errors.config = formatRpcError(configRes.reason);

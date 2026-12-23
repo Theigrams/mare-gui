@@ -21,11 +21,16 @@ export interface UserPreferences {
   reducedMotion: boolean;
   notificationsEnabled: boolean;
   soundCuesEnabled: boolean;
+  autoTitleEnabled: boolean;
+  autoTitleModel: string;
 }
 
 export const PREFERENCES_STORAGE_KEY = "mare-gui.preferences.v1";
 export const OPEN_SETTINGS_EVENT = "mare:open-settings";
 export const OPEN_COMMAND_PALETTE_EVENT = "mare:open-command-palette";
+export const AUTO_TITLE_ENABLED_OPTION_KEY =
+  "plugins.mare-gui-auto-title.enabled";
+export const AUTO_TITLE_MODEL_OPTION_KEY = "plugins.mare-gui-auto-title.model";
 
 export const DEFAULT_PREFERENCES: UserPreferences = {
   palette: "claude",
@@ -37,6 +42,8 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   reducedMotion: false,
   notificationsEnabled: true,
   soundCuesEnabled: true,
+  autoTitleEnabled: true,
+  autoTitleModel: "",
 };
 
 const VALID_PALETTES = new Set<ColorPalettePreset>([
@@ -98,6 +105,14 @@ function normalizePreferences(raw: unknown): UserPreferences {
       typeof obj.soundCuesEnabled === "boolean"
         ? obj.soundCuesEnabled
         : DEFAULT_PREFERENCES.soundCuesEnabled,
+    autoTitleEnabled:
+      typeof obj.autoTitleEnabled === "boolean"
+        ? obj.autoTitleEnabled
+        : DEFAULT_PREFERENCES.autoTitleEnabled,
+    autoTitleModel:
+      typeof obj.autoTitleModel === "string"
+        ? obj.autoTitleModel.trim().slice(0, 200)
+        : DEFAULT_PREFERENCES.autoTitleModel,
   };
 }
 
@@ -152,7 +167,7 @@ let currentPrefs: UserPreferences = loadPreferences();
 applyPreferencesToDocument(currentPrefs);
 const prefListeners = new Set<() => void>();
 
-function subscribePreferences(listener: () => void): () => void {
+export function subscribeUserPreferences(listener: () => void): () => void {
   prefListeners.add(listener);
   return () => {
     prefListeners.delete(listener);
@@ -185,7 +200,7 @@ export function useUserPreferences(): {
   resetPreferences: () => void;
 } {
   const preferences = useSyncExternalStore(
-    subscribePreferences,
+    subscribeUserPreferences,
     getPreferencesSnapshot,
     getPreferencesSnapshot,
   );
