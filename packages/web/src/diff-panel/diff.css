@@ -1,0 +1,635 @@
+/* Claude Desktop 2.0 / Claude 3P `.epitaxy-diff` & Workspace Changes Panel Styling */
+
+:root,
+[data-theme="light"],
+[data-mode="light"] {
+  /* Git semantic colors (Claude 3P CDS Light) */
+  --diff-git-added: var(--cds-text-git-added, #1e9e3c);
+  --diff-git-removed: var(--cds-text-git-removed, #cd2054);
+  --diff-git-modified: var(--cds-text-git-modified, #98801f);
+  --diff-git-renamed: var(--cds-text-git-merged, #8e6bd9);
+  --diff-git-conflicting: var(--cds-text-git-conflicting, #c5621b);
+  --diff-git-draft: var(--cds-text-git-draft, #737373);
+
+  /* Surface & text fallbacks matching CDS Light (Surface 1 panel -> Surface 2 card) */
+  --diff-surface-0: var(--cds-surface-0, #f9f9f7);
+  --diff-surface-1: var(--cds-surface-1, #fcfcfb);
+  --diff-surface-2: var(--cds-surface-2, #ffffff);
+  --diff-text-primary: var(--cds-text-primary, #0b0b0b);
+  --diff-text-secondary: var(--cds-text-secondary, #52514e);
+  --diff-text-muted: var(--cds-text-muted, #898781);
+  --diff-border: var(--cds-border, rgba(11, 11, 11, 0.1));
+  --diff-border-strong: var(--cds-border-strong, rgba(11, 11, 11, 0.2));
+  --diff-ghost-hover: var(--cds-fill-ghost-hover, rgba(11, 11, 11, 0.05));
+  --diff-ghost-selected: var(--cds-fill-ghost-selected, rgba(11, 11, 11, 0.1));
+  --diff-accent: var(--cds-fill-accent, #2a78d6);
+
+  /* CDS 2.0 segmented track/thumb tokens */
+  --diff-segmented-track: var(--cds-segmented-track, rgba(0, 0, 0, 0.06));
+  --diff-segmented-thumb: var(--cds-segmented-thumb, #ffffff);
+  --diff-segmented-thumb-shadow: inset 0 0 0 0.5px var(--diff-border),
+    0 1px 2px rgba(0, 0, 0, 0.06), 0 2px 6px -1px rgba(0, 0, 0, 0.05);
+
+  /* Calm flat row & inline word tints blended onto Surface 2 card (Light: ~9% lab wash, 16% word highlight) */
+  --diffs-add-row-bg: color-mix(in lab, var(--diff-surface-2) 91%, var(--diff-git-added));
+  --diffs-del-row-bg: color-mix(in lab, var(--diff-surface-2) 91%, var(--diff-git-removed));
+  --diffs-add-word-bg: rgb(from var(--diff-git-added) r g b / 16%);
+  --diffs-del-word-bg: rgb(from var(--diff-git-removed) r g b / 16%);
+  --diffs-hunk-bg: color-mix(in lab, var(--diff-surface-2) 96%, var(--diff-text-primary));
+  --diffs-split-empty-bg: color-mix(in lab, var(--diff-surface-2) 97%, var(--diff-text-primary));
+  --diffs-selection-bg: color-mix(in srgb, var(--diff-accent) 25%, transparent);
+}
+
+[data-theme="dark"],
+[data-mode="dark"] {
+  /* Git semantic colors (Claude 3P CDS Dark) */
+  --diff-git-added: var(--cds-text-git-added, #32d74b);
+  --diff-git-removed: var(--cds-text-git-removed, #ff2c56);
+  --diff-git-modified: var(--cds-text-git-modified, #ffd014);
+  --diff-git-renamed: var(--cds-text-git-merged, #b796ff);
+  --diff-git-conflicting: var(--cds-text-git-conflicting, #fa832e);
+  --diff-git-draft: var(--cds-text-git-draft, #a6a6a6);
+
+  /* Surface & text fallbacks matching CDS Dark (Surface 1 panel -> Surface 2 card) */
+  --diff-surface-0: var(--cds-surface-0, #0b0b0b);
+  --diff-surface-1: var(--cds-surface-1, #151515);
+  --diff-surface-2: var(--cds-surface-2, #1a1a19);
+  --diff-text-primary: var(--cds-text-primary, #f0efec);
+  --diff-text-secondary: var(--cds-text-secondary, #c3c2b7);
+  --diff-text-muted: var(--cds-text-muted, #898781);
+  --diff-border: var(--cds-border, rgba(255, 255, 255, 0.1));
+  --diff-border-strong: var(--cds-border-strong, rgba(255, 255, 255, 0.2));
+  --diff-ghost-hover: var(--cds-fill-ghost-hover, rgba(255, 255, 255, 0.075));
+  --diff-ghost-selected: var(--cds-fill-ghost-selected, rgba(255, 255, 255, 0.15));
+  --diff-accent: var(--cds-fill-accent, #2a78d6);
+
+  /* CDS 2.0 segmented track/thumb tokens */
+  --diff-segmented-track: var(--cds-segmented-track, rgba(255, 255, 255, 0.08));
+  --diff-segmented-thumb: var(--cds-segmented-thumb, #2c2c2a);
+  --diff-segmented-thumb-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.08),
+    0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 6px -1px rgba(0, 0, 0, 0.25);
+
+  /* Calm flat row & inline word tints blended onto Surface 2 card (Dark: ~14% lab wash, 22% word highlight) */
+  --diffs-add-row-bg: color-mix(in lab, var(--diff-surface-2) 86%, var(--diff-git-added));
+  --diffs-del-row-bg: color-mix(in lab, var(--diff-surface-2) 86%, var(--diff-git-removed));
+  --diffs-add-word-bg: rgb(from var(--diff-git-added) r g b / 22%);
+  --diffs-del-word-bg: rgb(from var(--diff-git-removed) r g b / 22%);
+  --diffs-hunk-bg: color-mix(in lab, var(--diff-surface-2) 96%, var(--diff-text-primary));
+  --diffs-split-empty-bg: color-mix(in lab, var(--diff-surface-2) 95%, var(--diff-text-primary));
+  --diffs-selection-bg: color-mix(in srgb, var(--diff-accent) 30%, transparent);
+}
+
+/* Root Workspace Changes Panel (Surface 1 base so Surface 2 diff cards elevate cleanly) */
+.epitaxy-changes-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  background-color: var(--diff-surface-1);
+  color: var(--diff-text-primary);
+  font-family: var(
+    --cds-font-sans,
+    "anthropic-sans",
+    ui-sans-serif,
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif
+  );
+}
+
+.epitaxy-hairline-b {
+  border-bottom: 0.5px solid var(--diff-border);
+}
+
+.epitaxy-hairline-t {
+  border-top: 0.5px solid var(--diff-border);
+}
+
+.epitaxy-hairline-r {
+  border-right: 0.5px solid var(--diff-border);
+}
+
+/* Single-Row 44px Header aligned seamlessly with TitleBar & Sidebar top chrome */
+.epitaxy-changes-header {
+  height: var(--df-titlebar-h, 44px);
+  min-height: var(--df-titlebar-h, 44px);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: 10px;
+  border-bottom: 0.5px solid var(--diff-border);
+  background-color: var(--diff-surface-1);
+}
+
+/* CDS 2.0 Segmented Pill Switcher for Unified / Split */
+.epitaxy-segmented-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background-color: var(--diff-segmented-track);
+}
+
+.epitaxy-segmented-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 22px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--diff-text-muted);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
+}
+
+.epitaxy-segmented-tab:hover {
+  color: var(--diff-text-primary);
+}
+
+.epitaxy-segmented-tab[data-active="true"] {
+  background-color: var(--diff-segmented-thumb);
+  color: var(--diff-text-primary);
+  box-shadow: var(--diff-segmented-thumb-shadow);
+}
+
+/* Slim 28px underline filter tabs (no boxed pill container) */
+.epitaxy-filter-strip {
+  height: 28px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 12px;
+  padding-inline: 10px;
+  border-bottom: 0.5px solid var(--diff-border);
+}
+
+.epitaxy-filter-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--diff-text-muted);
+  font-size: 11.5px;
+  font-weight: 400;
+  cursor: pointer;
+  transition: color 120ms ease;
+}
+
+.epitaxy-filter-tab:hover {
+  color: var(--diff-text-primary);
+}
+
+.epitaxy-filter-tab[data-active="true"] {
+  color: var(--diff-text-primary);
+  font-weight: 500;
+}
+
+.epitaxy-filter-tab[data-active="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  border-radius: 1px;
+  background: var(--diff-text-primary);
+}
+
+.epitaxy-changes-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--diff-border) transparent;
+}
+
+/* Quiet 24x24 ghost icon buttons */
+.epitaxy-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: var(--cds-radius, 6px);
+  background: transparent;
+  color: var(--diff-text-secondary);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.epitaxy-icon-btn:hover:not(:disabled) {
+  background: var(--diff-ghost-hover);
+  color: var(--diff-text-primary);
+}
+
+.epitaxy-icon-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.epitaxy-icon-btn-sm {
+  width: 22px;
+  height: 22px;
+}
+
+/* Compact inline text/icon action pills for Ask & 2-step Discard */
+.epitaxy-action-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--diff-text-secondary);
+  font-family: var(--diffs-header-font-family, var(--cds-font-sans, sans-serif));
+  font-size: 11px;
+  font-weight: 450;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.epitaxy-action-pill:hover:not(:disabled) {
+  background: var(--diff-ghost-hover);
+  color: var(--diff-text-primary);
+}
+
+.epitaxy-action-pill:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.epitaxy-action-pill-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--diff-git-removed) 14%, transparent);
+  color: var(--diff-git-removed);
+}
+
+.epitaxy-confirm-danger {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--diff-git-removed);
+  color: #ffffff;
+  font-family: var(--diffs-header-font-family, var(--cds-font-sans, sans-serif));
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 120ms ease;
+}
+
+.epitaxy-confirm-danger:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.epitaxy-confirm-danger:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* CDS 2.0 2.5s Copy Checkmark Decay */
+@keyframes epitaxy-saved-check-decay {
+  0%,
+  75% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+.epitaxy-saved-check {
+  animation: epitaxy-saved-check-decay 2500ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .epitaxy-saved-check {
+    animation: none;
+  }
+}
+
+/* Skeleton placeholder sizing (uses global CDS 2.0 .cds-skeleton when present) */
+.epitaxy-skel-row {
+  border-radius: 5px;
+  background-color: var(--diff-ghost-hover);
+}
+
+/* Compact 28px File Tree Rows */
+.epitaxy-file-row {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  min-height: 28px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--cds-radius, 6px);
+  background: transparent;
+  color: var(--diff-text-secondary);
+  font-size: 12px;
+  line-height: 17px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 100ms ease, color 100ms ease;
+}
+
+.epitaxy-file-row:hover {
+  background: var(--diff-ghost-hover);
+  color: var(--diff-text-primary);
+}
+
+.epitaxy-file-row[data-selected="true"] {
+  background: var(--diff-ghost-selected);
+  color: var(--diff-text-primary);
+}
+
+/* Subtle Git status glyphs */
+.epitaxy-status-badge {
+  font-family: var(
+    --cds-font-mono,
+    "anthropic-mono",
+    "SF Mono",
+    ui-monospace,
+    Menlo,
+    Consolas,
+    monospace
+  );
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  width: 12px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.epitaxy-status-badge[data-status="added"],
+.epitaxy-status-badge[data-status="untracked"] {
+  color: var(--diff-git-added);
+}
+.epitaxy-status-badge[data-status="deleted"] {
+  color: var(--diff-git-removed);
+}
+.epitaxy-status-badge[data-status="modified"] {
+  color: var(--diff-git-modified);
+}
+.epitaxy-status-badge[data-status="renamed"],
+.epitaxy-status-badge[data-status="copied"] {
+  color: var(--diff-git-renamed);
+}
+.epitaxy-status-badge[data-status="conflicted"] {
+  color: var(--diff-git-conflicting);
+}
+
+/* Elevated Surface 2 Diff Card Frame (CDS dual-ring: Light outer 1px / Dark inner 1px highlight) */
+.epitaxy-card-outline {
+  border-radius: 8px;
+  overflow: clip;
+  box-shadow:
+    inset 0 0 0 var(--cds-ring-inner, 0px) var(--cds-ring-color, var(--diff-border)),
+    0 0 0 var(--cds-ring-outer, 1px) var(--cds-ring-color, var(--diff-border));
+  background: var(--diff-surface-2);
+}
+
+/* Core Flat `.epitaxy-diff` Surface */
+.epitaxy-diff {
+  --diffs-font-family: var(
+    --cds-font-mono,
+    "anthropic-mono",
+    "SF Mono",
+    ui-monospace,
+    Menlo,
+    Consolas,
+    monospace
+  );
+  --diffs-header-font-family: var(
+    --cds-font-sans,
+    "anthropic-sans",
+    ui-sans-serif,
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif
+  );
+  --diffs-font-size: var(--cds-font-size-code, 0.75rem);
+  --diffs-line-height: var(--cds-leading-code, 1.0625rem);
+  --diffs-bg: var(--diff-surface-2);
+  --diffs-addition-color: var(--diff-git-added);
+  --diffs-deletion-color: var(--diff-git-removed);
+  --diffs-modified-color: var(--diff-git-modified);
+  --diffs-bg-hover: var(--diff-ghost-hover);
+
+  font-family: var(--diffs-font-family);
+  font-size: var(--diffs-font-size);
+  line-height: var(--diffs-line-height);
+  background-color: var(--diffs-bg);
+  color: var(--diff-text-primary);
+  tab-size: 2;
+  font-variation-settings: normal;
+  overflow-x: auto;
+}
+
+.epitaxy-diff ::selection {
+  background-color: var(--diffs-selection-bg);
+}
+
+/* Quiet 28px Hunk Separator Pill with Right-Aligned Ask & Discard Hunk Actions */
+.epitaxy-hunk-header {
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 6px;
+  padding: 2px 6px 2px 8px;
+  border-radius: 6px;
+  background: var(--diffs-hunk-bg);
+  font-family: var(--diffs-header-font-family);
+  font-size: 11px;
+  color: var(--diff-text-muted);
+  user-select: none;
+  transition: color 120ms ease;
+}
+
+.epitaxy-hunk-header:hover {
+  color: var(--diff-text-secondary);
+}
+
+.epitaxy-hunk-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.epitaxy-hunk-header:hover .epitaxy-hunk-actions,
+.epitaxy-hunk-header:focus-within .epitaxy-hunk-actions,
+.epitaxy-hunk-actions[data-confirming="true"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Unified & Split Diff Tables */
+.epitaxy-diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+
+.epitaxy-diff-table.epitaxy-diff-split {
+  table-layout: fixed;
+}
+
+.epitaxy-diff-row {
+  background-color: transparent;
+}
+
+.epitaxy-diff-row[data-kind="add"] {
+  background-color: var(--diffs-add-row-bg);
+}
+
+.epitaxy-diff-row[data-kind="del"] {
+  background-color: var(--diffs-del-row-bg);
+}
+
+.epitaxy-diff-row[data-kind="meta"] {
+  color: var(--diff-text-muted);
+  font-style: italic;
+}
+
+/* Flat, borderless 3ch tabular-nums line gutter (inherits row wash, no loud 2px bar) */
+.epitaxy-gutter-num {
+  width: 1%;
+  min-width: 3ch;
+  padding: 0 6px;
+  text-align: right;
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  color: var(--diff-text-muted);
+  white-space: nowrap;
+}
+
+.epitaxy-gutter-num[data-clickable="true"] {
+  cursor: pointer;
+}
+
+.epitaxy-gutter-num[data-clickable="true"]:hover {
+  text-decoration: underline;
+}
+
+.epitaxy-gutter-num[data-kind="add"] {
+  color: color-mix(in srgb, var(--diffs-addition-color) 75%, var(--diff-text-muted));
+  background-color: var(--diffs-add-row-bg);
+}
+
+.epitaxy-gutter-num[data-kind="del"] {
+  color: color-mix(in srgb, var(--diffs-deletion-color) 75%, var(--diff-text-muted));
+  background-color: var(--diffs-del-row-bg);
+}
+
+.epitaxy-gutter-sign {
+  width: 2ch;
+  min-width: 2ch;
+  padding: 0 2px;
+  text-align: center;
+  vertical-align: top;
+  user-select: none;
+  color: var(--diff-text-muted);
+}
+
+.epitaxy-gutter-sign[data-kind="add"] {
+  color: var(--diffs-addition-color);
+}
+
+.epitaxy-gutter-sign[data-kind="del"] {
+  color: var(--diffs-deletion-color);
+}
+
+.epitaxy-code-cell {
+  padding: 0 8px 0 4px;
+  vertical-align: top;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+.epitaxy-code-cell > code.hljs {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+  white-space: inherit;
+  font-variation-settings: normal;
+}
+
+.epitaxy-diff-split .epitaxy-code-cell {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.epitaxy-split-cell-add {
+  background-color: var(--diffs-add-row-bg);
+}
+
+.epitaxy-split-cell-del {
+  background-color: var(--diffs-del-row-bg);
+}
+
+.epitaxy-split-empty {
+  background-color: var(--diffs-split-empty-bg);
+  user-select: none;
+}
+
+.epitaxy-split-divider {
+  border-right: 0.5px solid var(--diff-border);
+}
+
+/* Intra-line Word Highlight Marks (preserves inner .hljs-* token colors) */
+.epitaxy-word-add {
+  background-color: var(--diffs-add-word-bg);
+  color: inherit;
+  border-radius: 2px;
+  padding-inline: 0;
+}
+
+.epitaxy-word-del {
+  background-color: var(--diffs-del-word-bg);
+  color: inherit;
+  border-radius: 2px;
+  padding-inline: 0;
+}
+
+/* Quiet Git Stat Counters */
+.epitaxy-stat-add {
+  color: var(--diff-git-added);
+  font-variant-numeric: tabular-nums;
+}
+
+.epitaxy-stat-del {
+  color: var(--diff-git-removed);
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,397 @@
+/* Clean-room Claude Desktop 2.0 + Claude 3P Code View CDS styling for ChatComposer & QueuedMessages. */
+
+.mare-composer-surface {
+  background: var(--cds-surface-3, #ffffff);
+  border-radius: var(--cds-radius-composer, 12px);
+  box-shadow:
+    0 1px 3px color-mix(in srgb, #000000 3%, transparent),
+    0 4px 16px color-mix(in srgb, #000000 2.5%, transparent),
+    inset 0 0 0 var(--cds-ring-inner, 0px) var(--cds-ring-color, var(--cds-border, rgba(11, 11, 11, 0.1))),
+    0 0 0 var(--cds-ring-outer, 1px) var(--cds-ring-color, var(--cds-border, rgba(11, 11, 11, 0.1)));
+  transition:
+    background-color var(--cds-dur-base, 200ms) ease,
+    border-color var(--cds-dur-base, 200ms) ease,
+    box-shadow var(--cds-dur-base, 200ms) ease,
+    opacity var(--cds-dur-base, 200ms) ease;
+}
+
+.mare-composer-surface:hover:not(:has(button:hover)) {
+  box-shadow:
+    0 1px 3px color-mix(in srgb, #000000 3.5%, transparent),
+    0 4px 16px color-mix(in srgb, #000000 3%, transparent),
+    inset 0 0 0 var(--cds-ring-inner, 0px) var(--cds-border-strong, rgba(11, 11, 11, 0.18)),
+    0 0 0 var(--cds-ring-outer, 1px) var(--cds-border-strong, rgba(11, 11, 11, 0.18));
+}
+
+.mare-composer-surface:focus-within {
+  box-shadow:
+    0 4px 24px rgba(0, 0, 0, 0.08),
+    inset 0 0 0 var(--cds-ring-inner, 0px) var(--cds-border-strong, rgba(11, 11, 11, 0.2)),
+    0 0 0 var(--cds-ring-outer, 1px) var(--cds-border-strong, rgba(11, 11, 11, 0.2));
+}
+
+:root[data-theme="dark"] .mare-composer-surface:focus-within,
+:root[data-mode="dark"] .mare-composer-surface:focus-within {
+  box-shadow:
+    0 4px 24px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 var(--cds-ring-inner, 1px) var(--cds-border-strong, rgba(255, 255, 255, 0.2)),
+    0 0 0 var(--cds-ring-outer, 0px) var(--cds-border-strong, rgba(255, 255, 255, 0.2));
+}
+
+/* Claude 3P standard blue accent drop ring + soft inner glow */
+.mare-composer-surface[data-drag-over="true"] {
+  box-shadow:
+    0 4px 18px color-mix(in srgb, var(--cds-fill-accent, #2a78d6) 16%, transparent),
+    inset 0 0 0 2px var(--cds-fill-accent, #2a78d6),
+    inset 0 0 24px -2px color-mix(in srgb, var(--cds-fill-accent, #2a78d6) 20%, transparent);
+}
+
+/* Subtle danger border ring when Bypass permissions mode is active */
+.mare-composer-surface[data-bypass-mode="true"] {
+  box-shadow:
+    0 1px 3px color-mix(in srgb, var(--cds-text-danger, #d03b3b) 8%, transparent),
+    0 4px 16px color-mix(in srgb, var(--cds-text-danger, #d03b3b) 6%, transparent),
+    inset 0 0 0 var(--cds-ring-inner, 0px) color-mix(in srgb, var(--cds-text-danger, #d03b3b) 48%, transparent),
+    0 0 0 var(--cds-ring-outer, 1px) color-mix(in srgb, var(--cds-text-danger, #d03b3b) 48%, transparent);
+}
+
+.mare-composer-surface[data-bypass-mode="true"]:focus-within {
+  box-shadow:
+    0 4px 24px color-mix(in srgb, var(--cds-text-danger, #d03b3b) 12%, transparent),
+    inset 0 0 0 var(--cds-ring-inner, 0px) color-mix(in srgb, var(--cds-text-danger, #d03b3b) 72%, transparent),
+    0 0 0 var(--cds-ring-outer, 1px) color-mix(in srgb, var(--cds-text-danger, #d03b3b) 72%, transparent);
+}
+
+/* Elevated Claude 3P `+` menu popover */
+.mare-plus-popover {
+  border-radius: 12px;
+  box-shadow:
+    0 8px 28px rgba(0, 0, 0, 0.12),
+    0 1px 3px rgba(0, 0, 0, 0.06),
+    inset 0 0 0 var(--cds-ring-inner, 0px) var(--cds-ring-color, var(--cds-border, rgba(11, 11, 11, 0.1))),
+    0 0 0 var(--cds-ring-outer, 1px) var(--cds-ring-color, var(--cds-border, rgba(11, 11, 11, 0.1)));
+}
+
+:root[data-theme="dark"] .mare-plus-popover,
+:root[data-mode="dark"] .mare-plus-popover {
+  box-shadow:
+    0 10px 32px rgba(0, 0, 0, 0.45),
+    0 2px 8px rgba(0, 0, 0, 0.28),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+}
+
+/* Queued messages tucked directly behind top edge of the composer card (10px concentric top radius) */
+.mare-queued-dock {
+  background: var(--cds-surface-0, #f9f9f7);
+  border-top-left-radius: calc(var(--cds-radius-composer, 12px) - 2px);
+  border-top-right-radius: calc(var(--cds-radius-composer, 12px) - 2px);
+  box-shadow:
+    0 -2px 6px -1px var(--code-composer-shadow, rgba(11, 11, 11, 0.04)),
+    inset 0 0 0 var(--cds-ring-inner, 0px) var(--cds-ring-color, var(--cds-border, rgba(11, 11, 11, 0.1))),
+    0 0 0 var(--cds-ring-outer, 1px) var(--cds-ring-color, var(--cds-border, rgba(11, 11, 11, 0.1)));
+}
+
+:root[data-theme="dark"] .mare-queued-dock,
+:root[data-mode="dark"] .mare-queued-dock {
+  background: var(--cds-surface-2, #1a1a19);
+}
+
+/* CDS 2.0 ChatComposerChin — touch-screen negative-margin hit-target compensation only on coarse pointers */
+[data-cds="ChatComposerChin"] {
+  --cmp-chin-row-h: 24px;
+  min-height: var(--cmp-chin-row-h);
+}
+
+@media (pointer: coarse), (hover: none) {
+  [data-cds="ChatComposerChin"] {
+    --cmp-chin-touch-grow: max(0px, calc((var(--cds-h-control, 24px) - var(--cmp-chin-row-h)) / 2));
+  }
+
+  [data-cds="ChatComposerChin"] button {
+    margin-block: calc(var(--cmp-chin-touch-grow) * -1);
+  }
+}
+
+/* TipTap / ProseMirror editor inside single-row ChatComposer (exact 38px total height) */
+.mare-composer-editor {
+  font-family: var(--cds-font-sans, system-ui, sans-serif);
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+  color: var(--cds-text-primary, #0b0b0b);
+}
+
+.mare-composer-editor[data-bash-mode="true"] {
+  font-family: var(--cds-font-mono, ui-monospace, Menlo, monospace);
+  font-size: var(--cds-font-size-code, 0.75rem);
+}
+
+.mare-composer-editor .tiptap {
+  outline: none;
+  min-height: 1.5rem;
+  max-height: min(38vh, 24rem);
+  overflow-y: auto;
+  word-break: break-word;
+  white-space: pre-wrap;
+  scrollbar-width: thin;
+  scrollbar-color: var(--cds-border, rgba(128, 128, 128, 0.25)) transparent;
+}
+
+.mare-composer-editor .tiptap p {
+  margin: 0;
+  line-height: 1.5rem;
+}
+
+.mare-composer-editor .tiptap p + p {
+  margin-top: 0.2rem;
+}
+
+.mare-composer-editor .tiptap p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--cds-text-muted, #898781);
+}
+
+/* CDS 2.0 attachment tile grow-in & View Transitions exit animations */
+@keyframes file-thumbnail-grow-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes cds-attachment-out {
+  to {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+.cds-attachment {
+  view-transition-class: cds-attachment;
+}
+
+::view-transition-old(.cds-attachment):only-child {
+  animation: 130ms cubic-bezier(0.55, 0.055, 0.675, 0.19) forwards cds-attachment-out;
+}
+
+.mare-attachment-grow-in {
+  animation: file-thumbnail-grow-in 250ms cubic-bezier(0.165, 0.84, 0.44, 1) both;
+}
+
+/* Trigger label micro-transition when active model or effort changes */
+@keyframes mare-label-swap {
+  0% {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.mare-label-swap {
+  display: inline-block;
+  animation: mare-label-swap 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Tactile Effort Detent Slider (dsh-claude-style inspired, CDS Light + Dark native) */
+@keyframes mare-effort-apex-shimmer {
+  0% {
+    background-position: 120% 0;
+  }
+  100% {
+    background-position: -120% 0;
+  }
+}
+
+.mare-effort-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 26px;
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+  border-radius: 7px;
+  outline: none;
+}
+
+.mare-effort-track::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 22px;
+  border-radius: 7px;
+  background: var(--cds-alpha-1, rgba(11, 11, 11, 0.06));
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+  transition: box-shadow 150ms ease, background-color 150ms ease;
+}
+
+:root[data-theme="dark"] .mare-effort-track::before,
+:root[data-mode="dark"] .mare-effort-track::before {
+  background: var(--cds-alpha-1, rgba(255, 255, 255, 0.09));
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.mare-effort-track:focus-visible::before {
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.05),
+    0 0 0 2px var(--cds-fill-accent, #2c84db);
+}
+
+.mare-effort-apex-glow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 22px;
+  border-radius: 7px;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    color-mix(in srgb, var(--cds-clay, #d97757) 14%, transparent) 44%,
+    color-mix(in srgb, var(--cds-clay, #d97757) 26%, transparent) 52%,
+    transparent 74%
+  );
+  background-size: 240% 100%;
+  transition: opacity 220ms ease;
+}
+
+.mare-effort-track[data-apex="true"] .mare-effort-apex-glow {
+  opacity: 1;
+  animation: mare-effort-apex-shimmer 3.2s ease-in-out infinite;
+  animation-play-state: var(--cds-loop-play-state, running);
+}
+
+.mare-effort-fill {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 22px;
+  border-radius: 7px 0 0 7px;
+  pointer-events: none;
+  transition:
+    width 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease;
+}
+
+.mare-effort-track[data-dragging="true"] .mare-effort-fill {
+  transition: background-color 140ms ease;
+}
+
+.mare-effort-tick {
+  position: absolute;
+  top: 50%;
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 9999px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background: var(--cds-text-muted, rgba(11, 11, 11, 0.28));
+  opacity: 0.45;
+  transition: opacity 140ms ease;
+}
+
+.mare-effort-tick[data-passed="true"] {
+  opacity: 0;
+}
+
+.mare-effort-knob {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 14px;
+  height: 26px;
+  border-radius: 4.5px;
+  pointer-events: none;
+  background: var(--cds-surface-3, #ffffff);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.14),
+    0 0.5px 1px rgba(0, 0, 0, 0.08),
+    inset 0 0 0 1px var(--cds-border-strong, rgba(11, 11, 11, 0.14));
+  /* Individual translate & scale so scale(1.08) never shifts horizontal travel */
+  scale: 1;
+  transition:
+    translate 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    scale 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease;
+}
+
+.mare-effort-knob::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1.5px;
+  height: 8px;
+  border-radius: 9999px;
+  transform: translate(-50%, -50%);
+  background: var(--cds-text-muted, #898781);
+  opacity: 0.32;
+}
+
+:root[data-theme="dark"] .mare-effort-knob,
+:root[data-mode="dark"] .mare-effort-knob {
+  background: #eceae4;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.45),
+    0 0.5px 1.5px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+
+:root[data-theme="dark"] .mare-effort-knob::after,
+:root[data-mode="dark"] .mare-effort-knob::after {
+  background: #3d3c39;
+  opacity: 0.38;
+}
+
+.mare-effort-track[data-dragging="true"] .mare-effort-knob {
+  scale: 1.08;
+  transition:
+    scale 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 140ms ease;
+}
+
+.mare-effort-track[data-apex="true"] .mare-effort-knob {
+  box-shadow:
+    0 1px 4px rgba(0, 0, 0, 0.16),
+    0 0 10px color-mix(in srgb, var(--cds-clay, #d97757) 36%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--cds-clay, #d97757) 52%, transparent);
+}
+
+:root[data-theme="dark"] .mare-effort-track[data-apex="true"] .mare-effort-knob,
+:root[data-mode="dark"] .mare-effort-track[data-apex="true"] .mare-effort-knob {
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.45),
+    0 0 12px color-mix(in srgb, var(--cds-clay, #d97757) 44%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--cds-clay, #d97757) 64%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mare-attachment-grow-in,
+  .mare-label-swap,
+  .mare-effort-track[data-apex="true"] .mare-effort-apex-glow,
+  ::view-transition-old(.cds-attachment):only-child {
+    animation: none;
+  }
+  .mare-effort-fill,
+  .mare-effort-knob,
+  .mare-effort-tick {
+    transition: none;
+  }
+}

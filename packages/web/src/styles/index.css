@@ -1,0 +1,212 @@
+@import "./fonts.css";
+@import "./cds-tokens.css";
+@import "./cds-design-system.css";
+@import "tailwindcss";
+
+@theme inline {
+  /* Surfaces */
+  --color-surface-0: var(--cds-surface-0);
+  --color-surface-1: var(--cds-surface-1);
+  --color-surface-2: var(--cds-surface-2);
+  --color-surface-3: var(--cds-surface-3);
+  --color-surface-panel: var(--cds-surface-panel);
+  --color-surface-popover: var(--cds-surface-popover);
+  --color-rail: var(--cds-rail-bg);
+
+  /* Text */
+  --color-primary: var(--cds-text-primary);
+  --color-secondary: var(--cds-text-secondary);
+  --color-muted: var(--cds-text-muted);
+  --color-disabled: var(--cds-text-disabled);
+  --color-accent: var(--cds-text-accent);
+  --color-danger: var(--cds-text-danger);
+  --color-success: var(--cds-text-success);
+  --color-warning: var(--cds-text-warning);
+  --color-pro: var(--cds-text-pro);
+
+  /* Brand */
+  --color-clay: var(--cds-clay);
+  --color-clay-emphasized: var(--cds-clay-emphasized);
+
+  /* Borders & Dividers */
+  --color-divider: var(--cds-divider);
+  --color-border: var(--cds-border);
+  --color-border-strong: var(--cds-border-strong);
+  --color-border-stronger: var(--cds-border-stronger);
+
+  /* Alphas */
+  --color-alpha-1: var(--cds-alpha-1);
+  --color-alpha-2: var(--cds-alpha-2);
+  --color-alpha-3: var(--cds-alpha-3);
+  --color-alpha-4: var(--cds-alpha-4);
+
+  /* Interactive Fills & Ink */
+  --color-fill-primary: var(--cds-fill-primary);
+  --color-fill-primary-hover: var(--cds-fill-primary-hover);
+  --color-on-primary: var(--cds-on-primary);
+  --color-fill-secondary: var(--cds-fill-secondary);
+  --color-fill-secondary-hover: var(--cds-fill-secondary-hover);
+  --color-fill-ghost-hover: var(--cds-fill-ghost-hover);
+  --color-fill-ghost-selected: var(--cds-fill-ghost-selected);
+  --color-fill-field: var(--cds-fill-field);
+  --color-fill-brand: var(--cds-fill-brand);
+  --color-fill-brand-hover: var(--cds-fill-brand-hover);
+  --color-on-brand: var(--cds-on-brand);
+  --color-fill-accent: var(--cds-fill-accent);
+  --color-fill-accent-hover: var(--cds-fill-accent-hover);
+  --color-on-accent: var(--cds-on-accent);
+  --color-fill-danger: var(--cds-fill-danger);
+  --color-fill-danger-hover: var(--cds-fill-danger-hover);
+  --color-on-danger: var(--cds-on-danger);
+  --color-fill-warning: var(--cds-fill-warning);
+  --color-fill-success: var(--cds-fill-success);
+
+  /* Semantic Backgrounds */
+  --color-bg-neutral: var(--cds-bg-neutral);
+  --color-bg-accent: var(--cds-bg-accent);
+  --color-bg-danger: var(--cds-bg-danger);
+  --color-bg-success: var(--cds-bg-success);
+  --color-bg-warning: var(--cds-bg-warning);
+  --color-bg-pro: var(--cds-bg-pro);
+
+  /* Git Diff Colors */
+  --color-git-added: var(--cds-text-git-added);
+  --color-git-removed: var(--cds-text-git-removed);
+  --color-git-modified: var(--cds-text-git-modified);
+  --color-git-merged: var(--cds-text-git-merged);
+  --color-git-closed: var(--cds-text-git-closed);
+  --color-git-conflicting: var(--cds-text-git-conflicting);
+  --color-git-draft: var(--cds-text-git-draft);
+
+  /* Typography */
+  --font-sans: var(--cds-font-sans);
+  --font-serif: var(--cds-font-voice);
+  --font-mono: var(--cds-font-mono);
+
+  /* Radii */
+  --radius-cds: var(--cds-radius);
+  --radius-card: var(--cds-radius-card);
+  --radius-composer: var(--cds-radius-composer);
+  --radius-panel: var(--cds-panel-radius);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: var(--cds-page-bg);
+    color: var(--cds-text-primary);
+    font-family: var(--cds-font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    font-size: var(--cds-font-size-body);
+    line-height: var(--cds-leading-body);
+  }
+
+  /* Prevent synthetic faux-bold on CJK headings and bold labels */
+  strong,
+  b,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-synthesis-weight: none;
+  }
+
+  /* Restore natural CJK ideograph tracking when Latin headings use negative letter-spacing */
+  :is(h1, h2, h3, h4):is(:lang(zh), :lang(ja), :lang(ko)) {
+    letter-spacing: normal;
+  }
+
+  /* Subtle warm selection highlight */
+  ::selection {
+    background-color: color-mix(in srgb, var(--cds-fill-accent) 25%, transparent);
+  }
+
+  :root[data-theme="dark"] ::selection,
+  :root[data-mode="dark"] ::selection {
+    background-color: color-mix(in srgb, var(--cds-fill-accent) 30%, transparent);
+  }
+
+  /* Thin CDS scrollbars (Firefox + Chromium/WebKit 8px pill thumb) */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--cds-border) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--cds-border);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--cds-border-strong);
+  }
+}
+
+/* Dark-mode optical variable-font weight reduction (Claude 3P 2.42304.2 exact: 360/460/540/560)
+ * Bound per utility class instead of globally on html/body so Tailwind font-medium/semibold/bold
+ * are never hijacked to "wght" 360 by inherited font-variation-settings. */
+@layer utilities {
+  :root[data-theme="dark"] .font-normal,
+  :root[data-mode="dark"] .font-normal {
+    font-variation-settings: var(--cds-font-wght-regular);
+  }
+
+  :root[data-theme="dark"] .font-medium,
+  :root[data-mode="dark"] .font-medium {
+    font-variation-settings: var(--cds-font-wght-medium);
+  }
+
+  :root[data-theme="dark"] .font-semibold,
+  :root[data-mode="dark"] .font-semibold {
+    font-variation-settings: var(--cds-font-wght-semibold);
+  }
+
+  :root[data-theme="dark"] .font-bold,
+  :root[data-mode="dark"] .font-bold,
+  :root[data-theme="dark"] :is(strong, b, h1, h2, h3, h4, h5, h6):not([class*="font-"]),
+  :root[data-mode="dark"] :is(strong, b, h1, h2, h3, h4, h5, h6):not([class*="font-"]) {
+    font-variation-settings: var(--cds-font-wght-bold);
+  }
+
+  /* Keep monospace code, syntax tokens, KaTeX math, and xterm cells untouched */
+  code,
+  pre,
+  pre code,
+  [data-line] span[style*="font-weight"],
+  .katex,
+  .katex *,
+  .mare-xterm-host,
+  .mare-xterm-host * {
+    font-variation-settings: normal;
+  }
+
+  .mare-xterm-host .xterm {
+    height: 100%;
+    width: 100%;
+  }
+
+  .mare-xterm-host .xterm-viewport {
+    background-color: transparent !important;
+    scrollbar-width: thin;
+  }
+}

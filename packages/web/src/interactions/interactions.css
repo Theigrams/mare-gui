@@ -1,0 +1,80 @@
+/* Clean-room Claude Desktop 2.0 + Claude 3P Code View CDS styling for epitaxy-approval-card & AskUserQuestion. */
+
+/* Exact Claude 3P `epitaxy-approval-card`: quiet bg-surface-panel + rounded-card (10px) + shadow-panel-sm */
+.epitaxy-approval-card {
+  background: var(--cds-surface-panel, var(--cds-surface-2, #ffffff));
+  border-radius: var(--cds-radius-card, calc(var(--cds-radius, 6px) + 4px));
+  box-shadow:
+    inset 0 0 0 var(--cds-ring-inner, 0px) var(--cds-ring-color, var(--cds-alpha-2, rgba(255, 255, 255, 0.1))),
+    0 0 0 var(--cds-ring-outer, 1px) var(--cds-ring-color, var(--cds-border, rgba(11, 11, 11, 0.1))),
+    var(--cds-shadow-sm, 0 1px 2px rgba(11, 11, 11, 0.06), 0 2px 8px rgba(11, 11, 11, 0.08));
+}
+
+/* Exact Claude 3P `AskUserQuestion`: elevated surface-3 + rounded-composer (pairs with .shadow-composer) */
+.mare-question-card {
+  background: var(--cds-surface-3, #ffffff);
+  border-radius: var(--cds-radius-composer, 0.75rem);
+}
+
+.mare-approval-diff-add {
+  background: color-mix(
+    in lab,
+    var(--cds-surface-1, #fcfcfb) 88%,
+    var(--cds-text-git-added, #1e9e3c)
+  );
+  color: var(--cds-text-git-added, #1e9e3c);
+}
+
+:root[data-theme="dark"] .mare-approval-diff-add,
+:root[data-mode="dark"] .mare-approval-diff-add {
+  background: color-mix(
+    in lab,
+    var(--cds-surface-1, #151515) 82%,
+    var(--cds-text-git-added, #32d74b)
+  );
+}
+
+.mare-approval-diff-del {
+  background: color-mix(
+    in lab,
+    var(--cds-surface-1, #fcfcfb) 88%,
+    var(--cds-text-git-removed, #cd2054)
+  );
+  color: var(--cds-text-git-removed, #cd2054);
+}
+
+:root[data-theme="dark"] .mare-approval-diff-del,
+:root[data-mode="dark"] .mare-approval-diff-del {
+  background: color-mix(
+    in lab,
+    var(--cds-surface-1, #151515) 82%,
+    var(--cds-text-git-removed, #ff2c56)
+  );
+}
+
+.mare-approval-diff-hunk {
+  background: var(--cds-alpha-1, rgba(11, 11, 11, 0.05));
+  color: var(--cds-text-muted, #898781);
+}
+
+@keyframes mare-saved-check-decay {
+  0%,
+  75% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+.mare-saved-check {
+  animation: mare-saved-check-decay 2500ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mare-saved-check {
+    animation: none;
+  }
+}

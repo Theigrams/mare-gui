@@ -1,0 +1,33 @@
+{
+  "name": "mare-gui",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:fixtures": "npm --workspace=@mare-gui/web run dev:fixtures",
+    "dev:web": "concurrently --kill-others-on-fail -n gateway,vite -c cyan,magenta \"MARE_ALLOWED_ORIGINS=http://127.0.0.1:5173,http://localhost:5173 npm --workspace=@mare-gui/web run serve\" \"npm --workspace=@mare-gui/web run dev\"",
+    "start:web": "npm --workspace=@mare-gui/web run start",
+    "dev:desktop": "concurrently --kill-others-on-fail -n vite,desktop -c magenta,green \"npm --workspace=@mare-gui/web run dev\" \"MARE_DEV_URL=http://127.0.0.1:5173 npm --workspace=@mare-gui/desktop run dev\"",
+    "start:desktop": "npm --workspace=@mare-gui/desktop run start",
+    "package:mac": "npm run build && node apps/desktop/scripts/package-mac-app.mjs",
+    "build": "npm --workspace=@mare-gui/contracts run build && npm --workspace=@mare-gui/protocol run build && npm --workspace=@mare-gui/changes run build && npm --workspace=@mare-gui/web run build && npm --workspace=@mare-gui/desktop run build",
+    "typecheck": "tsc -b",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "concurrently": "10.0.7",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

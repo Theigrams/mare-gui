@@ -1,0 +1,16 @@
+node_modules/
+dist/
+dist-types/
+dist-server/
+build/
+out/
+coverage/
+.vite/
+*.tsbuildinfo
+.DS_Store
+.env
+.env.local
+*.log
+packages/web/src/styles/local-fonts.css
+packages/web/src/assets/custom-fonts/
+

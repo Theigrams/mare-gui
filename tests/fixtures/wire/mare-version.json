@@ -1,0 +1,9 @@
+{
+  "version_output": "mare 1.2.2\ncommit: 7a55fedfb50d\ndate: 2026-12-23\ntarget: aarch64-apple-darwin",
+  "protocol_version": "3.2",
+  "method_count": 171,
+  "event_count": 201,
+  "callback_count": 8,
+  "notification_count": 23,
+  "captured_at": "2026-12-23T07:12:52.554594Z"
+}

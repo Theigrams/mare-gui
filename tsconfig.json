@@ -1,0 +1,11 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./packages/contracts" },
+    { "path": "./packages/protocol" },
+    { "path": "./packages/changes" },
+    { "path": "./packages/web" },
+    { "path": "./packages/web/tsconfig.server.json" },
+    { "path": "./apps/desktop" }
+  ]
+}

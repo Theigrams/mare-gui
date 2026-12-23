@@ -1,0 +1,172 @@
+/* ==========================================================================
+ * Unified Claude 3P Design System (CDS) Shared Component Classes
+ * Single source of truth for popovers, menus, chin triggers, compact buttons,
+ * and shared inline code pills.
+ * ========================================================================== */
+
+:root,
+:root[data-theme="light"],
+:root[data-mode="light"] {
+  --cds-check-blue: var(--cds-fill-accent, #2a78d6);
+}
+
+:root[data-theme="dark"],
+:root[data-mode="dark"] {
+  --cds-check-blue: #7cb7ff;
+}
+
+@layer components {
+  /* Unified Floating Popover / Menu Surface (Light outer 1px ring / Dark inner 1px highlight) */
+  .cds-popover {
+    background: var(--cds-surface-popover, var(--cds-surface-3));
+    border-radius: 10px;
+    box-shadow:
+      inset 0 0 0 var(--cds-ring-inner, 0px) var(--cds-ring-color, var(--cds-border)),
+      0 0 0 var(--cds-ring-outer, 1px) var(--cds-ring-color, var(--cds-border)),
+      var(--cds-shadow-popover);
+    padding: 4px;
+    transform-origin: var(--transform-origin, bottom center);
+    transition:
+      opacity var(--cds-dur-snap, 120ms) var(--cds-ease-swift, cubic-bezier(0.16, 1, 0.3, 1)),
+      transform var(--cds-dur-snap, 120ms) var(--cds-ease-swift, cubic-bezier(0.16, 1, 0.3, 1));
+  }
+
+  .cds-popover[data-starting-style],
+  .cds-popover[data-ending-style] {
+    opacity: 0;
+    transform: translateY(3px) scale(0.97);
+  }
+
+  /* Popover Section Header */
+  .cds-popover-header {
+    padding: 4px 10px;
+    font-size: 11.5px;
+    line-height: 16px;
+    font-weight: 400;
+    color: var(--cds-text-muted);
+    user-select: none;
+  }
+
+  /* Popover / Menu Selectable Row */
+  .cds-popover-item {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    border-radius: 7px;
+    padding: 6px 10px;
+    text-align: left;
+    cursor: pointer;
+    outline: none;
+    transition: background-color var(--cds-dur-snap, 120ms) var(--cds-ease-out, ease);
+  }
+
+  .cds-popover-item:hover,
+  .cds-popover-item[data-highlighted] {
+    background: var(--cds-fill-ghost-hover);
+  }
+
+  .cds-popover-item[data-selected="true"] {
+    background: var(--cds-fill-ghost-selected);
+  }
+
+  /* Composer Chin Quiet Inline Trigger */
+  .cds-chin-trigger {
+    display: inline-flex;
+    height: 24px;
+    align-items: center;
+    border-radius: 6px;
+    padding: 0 7px;
+    font-size: 12.5px;
+    line-height: 18px;
+    color: var(--cds-text-secondary);
+    cursor: pointer;
+    transition:
+      background-color var(--cds-dur-snap, 120ms) var(--cds-ease-out, ease),
+      color var(--cds-dur-snap, 120ms) var(--cds-ease-out, ease);
+  }
+
+  .cds-chin-trigger:hover,
+  .cds-chin-trigger[data-popup-open],
+  .cds-chin-trigger[aria-expanded="true"] {
+    background: var(--cds-alpha-2);
+    color: var(--cds-text-primary);
+  }
+
+  /* Compact Outlined Action Pill Button (e.g., "Compact context") */
+  .cds-btn-compact {
+    display: inline-flex;
+    height: 24px;
+    align-items: center;
+    gap: 5px;
+    border-radius: 6px;
+    border: 1px solid var(--cds-border);
+    background: var(--cds-surface-3);
+    padding: 0 10px;
+    font-size: 11.5px;
+    line-height: 16px;
+    font-weight: 500;
+    color: var(--cds-text-primary);
+    cursor: pointer;
+    user-select: none;
+    transition: background-color var(--cds-dur-snap, 120ms) var(--cds-ease-out, ease);
+  }
+
+  .cds-btn-compact:hover:not(:disabled) {
+    background: var(--cds-fill-ghost-hover);
+  }
+
+  .cds-btn-compact:disabled {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+
+  /* Shared Inline Code Pill (Prose & UserMessage single source of truth) */
+  .mare-inline-code {
+    font-family: var(--cds-font-mono);
+    font-size: calc(1em - 1px);
+    line-height: 1.25;
+    color: var(--cds-prose-code-color, var(--cds-text-danger, #8e2626));
+    background: var(--cds-prose-code-bg);
+    border: 1px solid var(--cds-prose-code-border, color-mix(in srgb, var(--cds-border) 75%, transparent));
+    border-radius: 4px;
+    padding: 0.5px 4px;
+    font-variation-settings: normal;
+  }
+
+  /* Smooth horizontal right-edge fade for long sidebar session titles */
+  .df-title-fade {
+    overflow: hidden;
+    white-space: nowrap;
+    mask-image: linear-gradient(to right, #000 84%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, #000 84%, transparent 100%);
+  }
+
+  /* Claude 3P-style Floating Rounded Right Workspace Pane */
+  .cds-floating-pane {
+    border-radius: 12px;
+    border: 1px solid var(--cds-border);
+    background: var(--cds-surface-1);
+    box-shadow:
+      0 1px 3px rgba(0, 0, 0, 0.04),
+      0 6px 20px -6px rgba(0, 0, 0, 0.08);
+  }
+}
+
+:root[data-theme="dark"] .cds-floating-pane,
+:root[data-mode="dark"] .cds-floating-pane {
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.32),
+    0 12px 28px -8px rgba(0, 0, 0, 0.48);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cds-popover,
+  .cds-popover-item,
+  .cds-chin-trigger,
+  .cds-btn-compact {
+    transition: none !important;
+  }
+}

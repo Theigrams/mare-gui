@@ -1,0 +1,202 @@
+import { useCallback, useSyncExternalStore } from "react";
+import type { ColorPalettePreset } from "@mare-gui/contracts";
+
+export type FontScalePreset = 90 | 100 | 110;
+export type TranscriptViewMode = "normal" | "thinking" | "verbose";
+export type TranscriptWidthPreset = "narrow" | "medium" | "wide";
+
+export const TRANSCRIPT_WIDTH_PX: Record<TranscriptWidthPreset, string> = {
+  narrow: "680px",
+  medium: "780px",
+  wide: "960px",
+};
+
+export interface UserPreferences {
+  palette: ColorPalettePreset;
+  defaultTranscriptView: TranscriptViewMode;
+  fontScale: FontScalePreset;
+  codeFont: string;
+  transcriptWidth: TranscriptWidthPreset;
+  sidebarHoverPeek: boolean;
+  reducedMotion: boolean;
+  notificationsEnabled: boolean;
+  soundCuesEnabled: boolean;
+}
+
+export const PREFERENCES_STORAGE_KEY = "mare-gui.preferences.v1";
+export const OPEN_SETTINGS_EVENT = "mare:open-settings";
+export const OPEN_COMMAND_PALETTE_EVENT = "mare:open-command-palette";
+
+export const DEFAULT_PREFERENCES: UserPreferences = {
+  palette: "claude",
+  defaultTranscriptView: "normal",
+  fontScale: 100,
+  codeFont: "",
+  transcriptWidth: "medium",
+  sidebarHoverPeek: true,
+  reducedMotion: false,
+  notificationsEnabled: true,
+  soundCuesEnabled: true,
+};
+
+const VALID_PALETTES = new Set<ColorPalettePreset>([
+  "claude",
+  "parchment",
+  "forest",
+  "dusk",
+  "rose",
+]);
+
+function normalizePreferences(raw: unknown): UserPreferences {
+  if (!raw || typeof raw !== "object") return { ...DEFAULT_PREFERENCES };
+  const obj = raw as Record<string, unknown>;
+  const palette =
+    typeof obj.palette === "string" &&
+    VALID_PALETTES.has(obj.palette as ColorPalettePreset)
+      ? (obj.palette as ColorPalettePreset)
+      : DEFAULT_PREFERENCES.palette;
+  const defaultTranscriptView: TranscriptViewMode =
+    obj.defaultTranscriptView === "normal" ||
+    obj.defaultTranscriptView === "thinking" ||
+    obj.defaultTranscriptView === "verbose"
+      ? obj.defaultTranscriptView
+      : DEFAULT_PREFERENCES.defaultTranscriptView;
+  const fontScale: FontScalePreset =
+    obj.fontScale === 90 || obj.fontScale === 100 || obj.fontScale === 110
+      ? obj.fontScale
+      : DEFAULT_PREFERENCES.fontScale;
+  const codeFont =
+    typeof obj.codeFont === "string"
+      ? obj.codeFont.trim().slice(0, 160)
+      : DEFAULT_PREFERENCES.codeFont;
+  const transcriptWidth: TranscriptWidthPreset =
+    obj.transcriptWidth === "narrow" ||
+    obj.transcriptWidth === "medium" ||
+    obj.transcriptWidth === "wide"
+      ? obj.transcriptWidth
+      : DEFAULT_PREFERENCES.transcriptWidth;
+
+  return {
+    palette,
+    defaultTranscriptView,
+    fontScale,
+    codeFont,
+    transcriptWidth,
+    sidebarHoverPeek:
+      typeof obj.sidebarHoverPeek === "boolean"
+        ? obj.sidebarHoverPeek
+        : DEFAULT_PREFERENCES.sidebarHoverPeek,
+    reducedMotion:
+      typeof obj.reducedMotion === "boolean"
+        ? obj.reducedMotion
+        : DEFAULT_PREFERENCES.reducedMotion,
+    notificationsEnabled:
+      typeof obj.notificationsEnabled === "boolean"
+        ? obj.notificationsEnabled
+        : DEFAULT_PREFERENCES.notificationsEnabled,
+    soundCuesEnabled:
+      typeof obj.soundCuesEnabled === "boolean"
+        ? obj.soundCuesEnabled
+        : DEFAULT_PREFERENCES.soundCuesEnabled,
+  };
+}
+
+export function loadPreferences(): UserPreferences {
+  if (typeof window === "undefined") return { ...DEFAULT_PREFERENCES };
+  try {
+    const raw = window.localStorage.getItem(PREFERENCES_STORAGE_KEY);
+    if (raw) {
+      return normalizePreferences(JSON.parse(raw));
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return { ...DEFAULT_PREFERENCES };
+}
+
+export function applyPreferencesToDocument(prefs: UserPreferences): void {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  root.dataset.palette = prefs.palette;
+  root.dataset.density = "compact";
+  root.dataset.reducedMotion = prefs.reducedMotion ? "true" : "false";
+  root.style.fontSize = prefs.fontScale === 100 ? "" : `${prefs.fontScale}%`;
+  root.style.setProperty(
+    "--cds-transcript-max-width",
+    TRANSCRIPT_WIDTH_PX[prefs.transcriptWidth] ?? TRANSCRIPT_WIDTH_PX.medium,
+  );
+  const trimmedCodeFont = prefs.codeFont.trim();
+  if (trimmedCodeFont) {
+    const fontValue = trimmedCodeFont.includes(",")
+      ? trimmedCodeFont
+      : `"${trimmedCodeFont.replace(/"/g, "")}", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`;
+    root.style.setProperty("--cds-code-font", fontValue);
+  } else {
+    root.style.removeProperty("--cds-code-font");
+  }
+}
+
+export function savePreferences(prefs: UserPreferences): void {
+  applyPreferencesToDocument(prefs);
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(prefs));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+// Reactive singleton store so AppShell, TitleBar, SessionRail, SettingsDialog,
+// and App.tsx stay synchronized without prop drilling.
+let currentPrefs: UserPreferences = loadPreferences();
+applyPreferencesToDocument(currentPrefs);
+const prefListeners = new Set<() => void>();
+
+function subscribePreferences(listener: () => void): () => void {
+  prefListeners.add(listener);
+  return () => {
+    prefListeners.delete(listener);
+  };
+}
+
+export function getPreferencesSnapshot(): UserPreferences {
+  return currentPrefs;
+}
+
+export function updateUserPreferences(
+  patch: Partial<UserPreferences>,
+): UserPreferences {
+  currentPrefs = normalizePreferences({ ...currentPrefs, ...patch });
+  savePreferences(currentPrefs);
+  for (const listener of prefListeners) listener();
+  return currentPrefs;
+}
+
+export function resetUserPreferences(): UserPreferences {
+  currentPrefs = { ...DEFAULT_PREFERENCES };
+  savePreferences(currentPrefs);
+  for (const listener of prefListeners) listener();
+  return currentPrefs;
+}
+
+export function useUserPreferences(): {
+  preferences: UserPreferences;
+  updatePreferences: (patch: Partial<UserPreferences>) => void;
+  resetPreferences: () => void;
+} {
+  const preferences = useSyncExternalStore(
+    subscribePreferences,
+    getPreferencesSnapshot,
+    getPreferencesSnapshot,
+  );
+
+  const updatePreferences = useCallback((patch: Partial<UserPreferences>) => {
+    updateUserPreferences(patch);
+  }, []);
+
+  const resetPreferences = useCallback(() => {
+    resetUserPreferences();
+  }, []);
+
+  return { preferences, updatePreferences, resetPreferences };
+}

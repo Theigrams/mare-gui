@@ -1,0 +1,93 @@
+/* Bundled Anthropic variable fonts (copied into packages/web/src/assets/fonts
+ * so Vite bundles them into dist/assets for portable Web & Electron delivery
+ * with zero system-font installation required on any machine).
+ * OpenType fvar axes verified: wght 300..800, opsz 16..48. */
+
+@font-face {
+  font-family: "anthropic-sans";
+  src: url("../assets/fonts/AnthropicSans-Romans-Variable-25x258.ttf")
+    format("truetype");
+  font-weight: 300 800;
+  font-style: normal;
+  font-display: swap;
+  font-feature-settings: "dlig" 0;
+}
+
+@font-face {
+  font-family: "anthropic-sans";
+  src: url("../assets/fonts/AnthropicSans-Italics-Variable-25x258.ttf")
+    format("truetype");
+  font-weight: 300 800;
+  font-style: italic;
+  font-display: swap;
+  font-feature-settings: "dlig" 0;
+}
+
+@font-face {
+  font-family: "anthropic-serif";
+  src: url("../assets/fonts/AnthropicSerif-Romans-Variable-25x258.ttf")
+    format("truetype");
+  font-weight: 300 800;
+  font-style: normal;
+  font-display: swap;
+  font-feature-settings: "dlig" 0;
+}
+
+@font-face {
+  font-family: "anthropic-serif";
+  src: url("../assets/fonts/AnthropicSerif-Italics-Variable-25x258.ttf")
+    format("truetype");
+  font-weight: 300 800;
+  font-style: italic;
+  font-display: swap;
+  font-feature-settings: "dlig" 0;
+}
+
+@font-face {
+  font-family: "anthropic-mono";
+  src:
+    local("Anthropic Mono Web"),
+    local("AnthropicMonoWebWeb-Regular");
+  font-weight: 300 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Metric-adjusted Serif Fallback when Anthropic Serif is unavailable */
+@font-face {
+  font-family: "Anthropic Serif Fallback Georgia";
+  src: local("Georgia");
+  size-adjust: 104.79%;
+  ascent-override: 94.71%;
+  descent-override: 24.57%;
+  line-gap-override: 0%;
+}
+
+:root {
+  --font-cjk-sans-fallback:
+    "PingFang SC", "PingFang TC", "Hiragino Sans GB", "Noto Sans SC",
+    "Apple SD Gothic Neo";
+  /* Latin system faces MUST precede CJK fallbacks so English never falls back to PingFang SC */
+  --font-sans-fallbacks:
+    ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    Helvetica, Arial, var(--font-cjk-sans-fallback), sans-serif;
+
+  --font-anthropic-sans: "anthropic-sans", var(--font-sans-fallbacks);
+  --font-anthropic-serif:
+    "anthropic-serif", "Anthropic Serif Fallback Georgia",
+    ui-serif, Georgia, "Times New Roman", var(--font-cjk-sans-fallback), serif;
+  --font-anthropic-mono:
+    "anthropic-mono", "SF Mono", "JetBrains Mono",
+    ui-monospace, Menlo, Consolas, monospace;
+
+  --cds-font-sans: var(--font-anthropic-sans);
+  --cds-font-sans-display: var(--cds-font-sans);
+  --cds-font-voice: var(--font-anthropic-serif);
+  --cds-code-font: var(--font-anthropic-mono);
+  --cds-font-mono: var(--cds-code-font, var(--font-anthropic-mono));
+
+  /* Backwards-compatible aliases */
+  --font-sans: var(--cds-font-sans);
+  --font-serif: var(--cds-font-voice);
+  --font-mono: var(--cds-font-mono);
+}

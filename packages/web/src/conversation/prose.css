@@ -1,0 +1,1227 @@
+/* ============================================================================
+ * Claude 3P Code View — Conversation Prose, Code, KaTeX, Shimmer & Inline Diff
+ * Clean-room CDS stylesheet aligned 1:1 with Claude 3P Code View (`compact`
+ * default, `14px` Anthropic Sans prose, floating codeblock copy overlay,
+ * flat `.epitaxy-diff`). Supports Light + Dark via `--cds-*` tokens.
+ * ============================================================================ */
+
+/* --------------------------------------------------------------------------
+ * 1. Thread Scroll Container, Top Fade & Motion Keyframes
+ * -------------------------------------------------------------------------- */
+
+.mare-thread-container {
+  container-type: inline-size;
+  container-name: mare-thread;
+}
+
+@container mare-thread (max-width: 719px) {
+  [data-cds="TurnNavigatorRail"] {
+    display: none;
+  }
+}
+
+.mare-thread-scroll {
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--cds-border, rgba(11, 11, 11, 0.12)) transparent;
+}
+
+/* 28px 7-stop power-law top edge fade when scrolled */
+.mare-thread-scroll[data-scrolled="true"] {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0px,
+    rgba(0, 0, 0, 0.05) 4px,
+    rgba(0, 0, 0, 0.15) 8px,
+    rgba(0, 0, 0, 0.3) 13px,
+    rgba(0, 0, 0, 0.5) 17px,
+    rgba(0, 0, 0, 0.7) 21px,
+    rgba(0, 0, 0, 0.85) 24px,
+    #000000 28px
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0px,
+    rgba(0, 0, 0, 0.05) 4px,
+    rgba(0, 0, 0, 0.15) 8px,
+    rgba(0, 0, 0, 0.3) 13px,
+    rgba(0, 0, 0, 0.5) 17px,
+    rgba(0, 0, 0, 0.7) 21px,
+    rgba(0, 0, 0, 0.85) 24px,
+    #000000 28px
+  );
+}
+
+@supports (animation-timeline: scroll()) {
+  @property --mare-top-fade {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+
+  @property --mare-bottom-fade {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+
+  @keyframes mare-scroll-fade-top {
+    from {
+      --mare-top-fade: 0px;
+    }
+    to {
+      --mare-top-fade: 28px;
+    }
+  }
+
+  @keyframes mare-scroll-fade-bottom {
+    from {
+      --mare-bottom-fade: 14px;
+    }
+    to {
+      --mare-bottom-fade: 0px;
+    }
+  }
+
+  .mare-thread-scroll {
+    animation-name: mare-scroll-fade-top, mare-scroll-fade-bottom;
+    animation-timing-function: linear, linear;
+    animation-fill-mode: both, both;
+    animation-timeline: scroll(self y), scroll(self y);
+    animation-range: 0px 28px, calc(100% - 28px) 100%;
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0px,
+      rgba(0, 0, 0, 0.05) calc(var(--mare-top-fade) * 0.15),
+      rgba(0, 0, 0, 0.15) calc(var(--mare-top-fade) * 0.3),
+      rgba(0, 0, 0, 0.3) calc(var(--mare-top-fade) * 0.45),
+      rgba(0, 0, 0, 0.5) calc(var(--mare-top-fade) * 0.6),
+      rgba(0, 0, 0, 0.7) calc(var(--mare-top-fade) * 0.75),
+      rgba(0, 0, 0, 0.85) calc(var(--mare-top-fade) * 0.87),
+      #000000 var(--mare-top-fade),
+      #000000 calc(100% - var(--mare-bottom-fade)),
+      rgba(0, 0, 0, 0.85) calc(100% - var(--mare-bottom-fade) * 0.87),
+      rgba(0, 0, 0, 0.7) calc(100% - var(--mare-bottom-fade) * 0.75),
+      rgba(0, 0, 0, 0.5) calc(100% - var(--mare-bottom-fade) * 0.6),
+      rgba(0, 0, 0, 0.3) calc(100% - var(--mare-bottom-fade) * 0.45),
+      rgba(0, 0, 0, 0.15) calc(100% - var(--mare-bottom-fade) * 0.3),
+      rgba(0, 0, 0, 0.05) calc(100% - var(--mare-bottom-fade) * 0.15),
+      transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0px,
+      rgba(0, 0, 0, 0.05) calc(var(--mare-top-fade) * 0.15),
+      rgba(0, 0, 0, 0.15) calc(var(--mare-top-fade) * 0.3),
+      rgba(0, 0, 0, 0.3) calc(var(--mare-top-fade) * 0.45),
+      rgba(0, 0, 0, 0.5) calc(var(--mare-top-fade) * 0.6),
+      rgba(0, 0, 0, 0.7) calc(var(--mare-top-fade) * 0.75),
+      rgba(0, 0, 0, 0.85) calc(var(--mare-top-fade) * 0.87),
+      #000000 var(--mare-top-fade),
+      #000000 calc(100% - var(--mare-bottom-fade)),
+      rgba(0, 0, 0, 0.85) calc(100% - var(--mare-bottom-fade) * 0.87),
+      rgba(0, 0, 0, 0.7) calc(100% - var(--mare-bottom-fade) * 0.75),
+      rgba(0, 0, 0, 0.5) calc(100% - var(--mare-bottom-fade) * 0.6),
+      rgba(0, 0, 0, 0.3) calc(100% - var(--mare-bottom-fade) * 0.45),
+      rgba(0, 0, 0, 0.15) calc(100% - var(--mare-bottom-fade) * 0.3),
+      rgba(0, 0, 0, 0.05) calc(100% - var(--mare-bottom-fade) * 0.15),
+      transparent 100%
+    );
+  }
+}
+
+.mare-thread-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.mare-thread-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.mare-thread-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--cds-border, rgba(11, 11, 11, 0.12));
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.mare-thread-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: var(--cds-border-strong, rgba(11, 11, 11, 0.22));
+}
+
+@keyframes mare-user-bubble-enter {
+  0% {
+    opacity: 0;
+    transform: scale(0.95) translateY(5px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.mare-user-bubble-enter {
+  transform-origin: 100% 100%;
+  animation: mare-user-bubble-enter 320ms cubic-bezier(0.34, 1.3, 0.64, 1);
+}
+
+@keyframes mare-dot-blink {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes mare-clay-breathe {
+  0%,
+  100% {
+    filter: brightness(0.96);
+    transform: scale(0.86);
+    opacity: 0.72;
+  }
+  50% {
+    filter: brightness(1.06);
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes mare-working-halo {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.15;
+    transform: scale(1.75);
+  }
+}
+
+.mare-dot-running {
+  animation: mare-dot-blink 1.2s ease-in-out infinite;
+}
+
+.mare-dot-clay {
+  animation: mare-clay-breathe 2.4s ease-in-out infinite;
+}
+
+.mare-working-halo {
+  animation: mare-working-halo 1.8s ease-in-out infinite;
+}
+
+/* CDS 2.0 Active Thinking quiet dots (3 × 3px clay dots) */
+@keyframes timeline-quiet-dot {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: scale(0.85);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+.timeline-quiet-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3.5px;
+  margin-inline-end: 6px;
+}
+
+.timeline-quiet-dots > span {
+  display: block;
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background-color: var(--cds-clay, #d97757);
+  animation: timeline-quiet-dot 1.9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.timeline-quiet-dots > span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.timeline-quiet-dots > span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+/* CDS 2.0 Copy checkmark 2.5s decay */
+@keyframes saved-check-decay {
+  0%,
+  75% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+.mare-saved-check {
+  animation: saved-check-decay 2500ms ease-out forwards;
+}
+
+/* CDS 2.0 Starter Card micro-lift & bottom radial sheen */
+.mare-starter-card {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 150ms cubic-bezier(0.165, 0.84, 0.44, 1),
+    border-color 150ms ease,
+    background-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.mare-starter-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    at bottom,
+    color-mix(in srgb, var(--cds-surface-2, #ffffff) 22%, transparent),
+    transparent 75%
+  );
+  transition: opacity 150ms ease;
+}
+
+.mare-starter-card:hover {
+  transform: scaleY(1.015) scaleX(1.005);
+}
+
+.mare-starter-card:hover::after {
+  opacity: 1;
+}
+
+/* Turn Navigator & Cmd+K jump-to-item 1200ms landing highlight glow */
+@keyframes mare-turn-landing-glow {
+  0% {
+    background-color: color-mix(in srgb, var(--cds-clay, #d97757) 14%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--cds-clay, #d97757) 30%, transparent);
+  }
+  70% {
+    background-color: color-mix(in srgb, var(--cds-clay, #d97757) 8%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--cds-clay, #d97757) 16%, transparent);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 1px transparent;
+  }
+}
+
+.mare-turn-landing-highlight {
+  border-radius: 10px;
+  animation: mare-turn-landing-glow 1200ms var(--cds-ease-out, cubic-bezier(0.165, 0.84, 0.44, 1)) forwards;
+}
+
+/* F-2: In-session Cmd+F match row highlights */
+.mare-find-match {
+  border-radius: 10px;
+  background-color: color-mix(in srgb, var(--cds-clay, #d97757) 7%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cds-clay, #d97757) 26%, transparent);
+}
+
+.mare-find-match-active {
+  border-radius: 10px;
+  background-color: color-mix(in srgb, var(--cds-clay, #d97757) 13%, transparent);
+  box-shadow: 0 0 0 1.5px var(--cds-clay, #d97757);
+}
+
+::highlight(mare-thread-find) {
+  background-color: color-mix(in srgb, var(--cds-clay, #d97757) 26%, transparent);
+  color: inherit;
+}
+
+::highlight(mare-thread-find-active) {
+  background-color: color-mix(in srgb, var(--cds-clay, #d97757) 48%, transparent);
+  color: inherit;
+}
+
+/* C-3: Dark Mode subtle 1px border on user message bubbles */
+:root[data-theme="dark"] .mare-user-bubble,
+:root[data-mode="dark"] .mare-user-bubble {
+  box-shadow: inset 0 0 0 1px
+    var(--cds-user-message-border, var(--cds-border-user-message, rgba(255, 255, 255, 0.08)));
+}
+
+/* Live 2-line masked streaming reasoning preview window & expanded CoT body (1:1 Claude 3P 14px italic) */
+.mare-thinking-body {
+  color: color-mix(
+    in srgb,
+    var(--cds-text-secondary, #52514e) 55%,
+    var(--cds-text-muted, #898781)
+  );
+  font-variation-settings: normal;
+}
+
+:root[data-theme="dark"] .mare-thinking-body,
+:root[data-mode="dark"] .mare-thinking-body {
+  font-variation-settings: var(--cds-font-wght-regular, "wght" 360);
+}
+
+.mare-thinking-live-preview {
+  max-height: 42px;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 21px;
+  font-style: italic;
+  color: color-mix(
+    in srgb,
+    var(--cds-text-secondary, #52514e) 55%,
+    var(--cds-text-muted, #898781)
+  );
+  white-space: pre-wrap;
+  word-break: break-word;
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.45) 0%,
+    #000000 32%,
+    #000000 76%,
+    rgba(0, 0, 0, 0.65) 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.45) 0%,
+    #000000 32%,
+    #000000 76%,
+    rgba(0, 0, 0, 0.65) 100%
+  );
+}
+
+/* Turn navigator popover fallback shadow when composite class absent */
+.mare-turn-nav-card {
+  box-shadow:
+    inset 0 0 0 var(--cds-ring-inner, 0px) var(--cds-ring-color, rgba(11, 11, 11, 0.1)),
+    0 0 0 var(--cds-ring-outer, 1px) var(--cds-ring-color, rgba(11, 11, 11, 0.1)),
+    var(--cds-shadow-popover, 0 8px 24px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.08));
+}
+
+/* CDS Shimmer Text Effect (Thinking... / Running tool...) */
+.cds-shimmer-text {
+  position: relative;
+  display: inline-block;
+  color: var(--cds-text-muted, #898781);
+}
+
+.cds-shimmer-text-active {
+  --cds-shimmer-text-peak: color-mix(
+    in srgb,
+    var(--cds-text-primary, #0b0b0b) 35%,
+    #ffffff
+  );
+  background-image: linear-gradient(
+    120deg,
+    var(--cds-text-muted, #898781) 37.5%,
+    var(--cds-shimmer-text-peak) 45%,
+    var(--cds-shimmer-text-peak) 55%,
+    var(--cds-text-muted, #898781) 62.5%
+  );
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: cds-shimmer-text-shine 2.8s linear infinite;
+}
+
+:root[data-theme="dark"] .cds-shimmer-text-active,
+:root[data-mode="dark"] .cds-shimmer-text-active {
+  --cds-shimmer-text-peak: color-mix(
+    in srgb,
+    var(--cds-text-muted, #898781) 28%,
+    #ffffff
+  );
+}
+
+@keyframes cds-shimmer-text-shine {
+  0%,
+  15% {
+    background-position: 83.333% 0;
+    animation-timing-function: cubic-bezier(0.714, 0.121, 0.211, 0.888);
+  }
+  85%,
+  100% {
+    background-position: 16.667% 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * 2. AssistantMessage Dynamic Text Inset & Right Breathing Stop
+ * -------------------------------------------------------------------------- */
+
+[data-cds="AssistantMessage"] {
+  --cds-assistant-message-text-inset: 0px;
+  --cds-assistant-message-text-stop: 0px;
+}
+
+[data-cds="AssistantMessage"] :is(
+  [data-cds="Card"],
+  [data-cds="Surface"],
+  [data-cds="Panel"],
+  [data-cds="Banner"],
+  [data-cds="Table"],
+  [data-cds="AskUserQuestion"],
+  [data-cds="FileDiff"],
+  .mare-code-block,
+  .mare-table-wrap,
+  .mare-diff-card,
+  pre,
+  blockquote,
+  table,
+  li
+) {
+  --cds-assistant-message-text-inset: 0px;
+  --cds-assistant-message-text-stop: 0px;
+}
+
+[data-cds="AssistantMessage"] .mare-prose > :is(p, h1, h2, h3, h4, h5, h6, dt) {
+  padding-inline-start: var(--cds-assistant-message-text-inset, 0px);
+  padding-inline-end: var(--cds-assistant-message-text-stop, 0px);
+}
+
+.mare-assistant-actions {
+  margin-inline-start: var(--cds-assistant-message-text-inset, 0px);
+}
+
+/* --------------------------------------------------------------------------
+ * 3. CDS Code View `.mare-prose` Typography (14px Anthropic Sans, airy 1.65)
+ * -------------------------------------------------------------------------- */
+
+.mare-prose {
+  --_prose-size: var(--chat-body, 0.875rem);
+  --_prose-leading: 1.54;
+  --_prose-flow: 0.75em;
+
+  font-family: var(--cds-font-sans, var(--font-sans, system-ui, sans-serif));
+  font-size: var(--_prose-size);
+  line-height: var(--_prose-leading);
+  color: var(--cds-text-primary, #0b0b0b);
+  font-variation-settings: var(--cds-font-wght-regular, normal);
+  font-synthesis-weight: none;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.mare-prose[data-prose-compact="true"] {
+  --_prose-size: var(--cds-font-size-body, 0.8125rem);
+  --_prose-leading: 1.58;
+  --_prose-flow: 0.65em;
+  color: var(--cds-text-muted, #898781);
+}
+
+.mare-prose > :first-child {
+  margin-top: 0;
+}
+
+.mare-prose > :last-child {
+  margin-bottom: 0;
+}
+
+/* Paragraphs */
+.mare-prose p {
+  margin-block: var(--_prose-flow);
+}
+
+/* Headings (Exact discrete PingFang SC weights — never non-multiple-of-100!) */
+.mare-prose :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--cds-font-sans-display, var(--cds-font-sans, system-ui, sans-serif));
+  font-weight: 600;
+  font-variation-settings: var(--cds-font-wght-semibold, normal);
+  color: var(--cds-text-primary, #0b0b0b);
+  letter-spacing: 0;
+  margin-bottom: 0.375rem;
+}
+
+.mare-prose h1 {
+  font-size: 1.0625rem;
+  line-height: 1.38;
+  margin-top: 1.25rem;
+}
+
+.mare-prose h2 {
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  margin-top: 1.125rem;
+}
+
+.mare-prose h3 {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  font-weight: 500;
+  font-variation-settings: var(--cds-font-wght-medium, normal);
+  margin-top: 0.95rem;
+}
+
+.mare-prose h4 {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  font-weight: 500;
+  font-variation-settings: var(--cds-font-wght-medium, normal);
+  margin-top: 0.75rem;
+}
+
+.mare-prose h5,
+.mare-prose h6 {
+  font-size: 0.8125rem;
+  line-height: 1.42;
+  font-weight: 500;
+  font-variation-settings: var(--cds-font-wght-medium, normal);
+  margin-top: 0.75rem;
+}
+
+.mare-prose h6 {
+  color: var(--cds-text-secondary, #52514e);
+}
+
+.mare-prose :is(h1, h2, h3, h4, h5, h6) + :where(p, ul, ol, dl, blockquote, pre, table, .mare-table-wrap, .mare-code-block, .katex-display, hr) {
+  margin-top: calc(var(--_prose-flow) * 0.667);
+}
+
+.mare-prose :is(ul, ol, dl) + :where(p, ul, ol, dl, blockquote, pre, table, .mare-table-wrap, .mare-code-block, .katex-display) {
+  margin-top: calc(var(--_prose-flow) * 1.5);
+}
+
+.mare-prose :is(table, .mare-table-wrap) + :where(p, ul, ol, dl, blockquote, pre, .mare-code-block, .katex-display) {
+  margin-top: calc(var(--_prose-flow) * 1.5);
+}
+
+.mare-prose hr + :where(p, ul, ol, dl, blockquote, pre, table, .mare-table-wrap, .mare-code-block, .katex-display) {
+  margin-top: calc(var(--_prose-flow) * 1.5);
+}
+
+/* Emphasis & Strong (crisp native PingFangSC-Semibold / Anthropic Sans 600 — zero faux bold) */
+.mare-prose :is(strong, b, dt, summary) {
+  font-weight: 600;
+  font-variation-settings: var(--cds-font-wght-bold, normal);
+}
+
+.mare-prose em {
+  font-style: italic;
+}
+
+.mare-prose del {
+  text-decoration: line-through;
+  color: var(--cds-text-muted, #898781);
+}
+
+/* Links */
+.mare-prose a {
+  color: var(--cds-text-accent, #184f95);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  transition: text-decoration-color 60ms ease-out;
+}
+
+:root[data-theme="dark"] .mare-prose a,
+:root[data-mode="dark"] .mare-prose a {
+  color: var(--cds-text-accent, #6da7ec);
+}
+
+.mare-prose a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Lists */
+.mare-prose :is(ul, ol) {
+  margin-block: var(--_prose-flow);
+  padding-inline-start: 1.5em;
+}
+
+.mare-prose ul {
+  list-style-type: disc;
+}
+
+.mare-prose ul ul {
+  list-style-type: circle;
+  margin-block: calc(var(--_prose-flow) * 0.333);
+}
+
+.mare-prose ul ul ul {
+  list-style-type: square;
+}
+
+.mare-prose ol {
+  list-style-type: decimal;
+}
+
+.mare-prose ol ol {
+  list-style-type: lower-alpha;
+  margin-block: calc(var(--_prose-flow) * 0.333);
+}
+
+.mare-prose ol ol ol {
+  list-style-type: lower-roman;
+}
+
+.mare-prose li {
+  margin-block: calc(var(--_prose-flow) * 0.333);
+  padding-inline-start: 0.25em;
+}
+
+.mare-prose li > p {
+  margin-block: calc(var(--_prose-flow) * 0.333);
+}
+
+.mare-prose li::marker {
+  color: var(--cds-text-secondary, #52514e);
+}
+
+/* GFM Task Lists */
+.mare-prose ul.contains-task-list {
+  list-style: none;
+  padding-inline-start: 0.25em;
+}
+
+.mare-prose li.task-list-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  padding-inline-start: 0;
+}
+
+.mare-prose li.task-list-item input[type="checkbox"] {
+  accent-color: var(--cds-fill-accent, #2a78d6);
+  width: 0.9em;
+  height: 0.9em;
+  margin: 0;
+  transform: translateY(0.1em);
+  flex-shrink: 0;
+}
+
+/* Blockquotes */
+.mare-prose blockquote {
+  margin-block: var(--_prose-flow);
+  margin-inline: 0.25em 0;
+  padding-inline-start: 0.875em;
+  border-inline-start: 3px solid var(--cds-border, rgba(11, 11, 11, 0.14));
+  color: var(--cds-text-secondary, #52514e);
+}
+
+.mare-prose blockquote > :first-child {
+  margin-top: 0;
+}
+
+.mare-prose blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+/* Horizontal Rule */
+.mare-prose hr {
+  border: 0;
+  border-block-start: 0.5px solid var(--cds-border, rgba(11, 11, 11, 0.1));
+  margin-block: calc(var(--_prose-flow) * 1.6);
+  margin-inline: 0.25em;
+}
+
+/* GFM Tables — crisp 10px rounded bordered card with generous cell padding (C-5) */
+.mare-table-wrap {
+  margin-block: var(--_prose-flow, 0.75em);
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid var(--cds-border, rgba(11, 11, 11, 0.1));
+  background: var(--cds-surface-1, #fcfcfb);
+}
+
+.mare-prose table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: none;
+  border-radius: 0;
+  text-align: start;
+  font: inherit;
+  margin: 0;
+  background: transparent;
+}
+
+.mare-prose thead:where(:not(:has(:is(th, td):not(:empty)))) {
+  display: none;
+}
+
+.mare-prose th,
+.mare-prose td {
+  padding: 0.5625em 0.875em;
+  vertical-align: top;
+}
+
+.mare-prose th:where(:not([align])),
+.mare-prose td:where(:not([align])) {
+  text-align: start;
+}
+
+.mare-prose th {
+  font-weight: var(--cds-font-weight-bold, 600);
+  font-variation-settings: var(--cds-font-wght-bold, normal);
+  color: var(--cds-text-primary, #0b0b0b);
+  background: var(--cds-alpha-1, rgba(11, 11, 11, 0.045));
+}
+
+.mare-prose thead > tr:first-child > th:first-child {
+  border-start-start-radius: 9px;
+}
+
+.mare-prose thead > tr:first-child > th:last-child {
+  border-start-end-radius: 9px;
+}
+
+.mare-prose thead:not(:has(~ tbody > tr)) > tr:last-child > th:first-child {
+  border-end-start-radius: 9px;
+}
+
+.mare-prose thead:not(:has(~ tbody > tr)) > tr:last-child > th:last-child {
+  border-end-end-radius: 9px;
+}
+
+.mare-prose thead > tr > :is(th, td) {
+  border-block-end: 1px solid var(--cds-border, rgba(11, 11, 11, 0.1));
+}
+
+.mare-prose thead:not(:has(~ tbody > tr)) > tr:last-child > :is(th, td) {
+  border-block-end-color: transparent;
+}
+
+.mare-prose tbody > tr + tr > :is(td, th),
+.mare-prose tbody + tbody > tr:first-child > :is(td, th) {
+  border-block-start: 1px solid var(--cds-border, rgba(11, 11, 11, 0.1));
+}
+
+.mare-prose th :is(code:not(pre code), .mare-inline-code, kbd) {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Inline Code Pill — single source of truth shared by .mare-prose and UserMessage */
+.mare-inline-code,
+.mare-prose :not(pre) > code {
+  font-family: var(--cds-font-mono, var(--font-mono, ui-monospace, monospace));
+  font-size: 0.9em;
+  line-height: 1;
+  color: var(--cds-prose-code-color, var(--cds-text-danger, #8e2626));
+  background: var(--cds-prose-code-bg, var(--cds-code-inline-bg, var(--cds-alpha-1, rgba(11, 11, 11, 0.05))));
+  border: none;
+  box-shadow: inset 0 0 0 0.5px
+    color-mix(in srgb, var(--cds-border, rgba(11, 11, 11, 0.1)) 75%, transparent);
+  border-radius: 0.4em;
+  padding: 0.0625em 0.25em;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  font-variation-settings: normal;
+}
+
+:root[data-theme="dark"] .mare-inline-code,
+:root[data-mode="dark"] .mare-inline-code,
+:root[data-theme="dark"] .mare-prose :not(pre) > code,
+:root[data-mode="dark"] .mare-prose :not(pre) > code {
+  color: var(--cds-prose-code-color, var(--cds-text-danger, #ec7e7e));
+  background: var(--cds-prose-code-bg, var(--cds-code-inline-bg, var(--cds-alpha-1, rgba(255, 255, 255, 0.05))));
+}
+
+.mare-prose a > code {
+  color: inherit;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+/* Crisp 4-sided inside-box border for tool cards & stacked batches (never clipped by overflow-hidden) */
+.mare-tool-card {
+  border: 1px solid var(--cds-border, rgba(11, 11, 11, 0.1));
+  box-shadow: none;
+}
+
+:root[data-theme="dark"] .mare-tool-card,
+:root[data-mode="dark"] .mare-tool-card {
+  border-color: var(--cds-border-strong, rgba(255, 255, 255, 0.1));
+}
+
+/* Fenced Code Block (`.epitaxy-codeblock` — floating top-right copy overlay) */
+.mare-code-block {
+  position: relative;
+  margin-block: calc(var(--_prose-flow) * 1.05);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow:
+    inset 0 0 0 var(--cds-ring-inner, 0px) var(--cds-ring-color, var(--cds-border, rgba(11, 11, 11, 0.1))),
+    0 0 0 var(--cds-ring-outer, 1px) var(--cds-ring-color, var(--cds-border, rgba(11, 11, 11, 0.1)));
+  background: var(--cds-surface-0, #f9f9f7);
+}
+
+:root[data-theme="dark"] .mare-code-block,
+:root[data-mode="dark"] .mare-code-block {
+  background: var(--cds-surface-0, #0b0b0b);
+}
+
+.mare-code-block-overlay {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--cds-surface-0, #f9f9f7) 88%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+:root[data-theme="dark"] .mare-code-block-overlay,
+:root[data-mode="dark"] .mare-code-block-overlay {
+  background: color-mix(in srgb, var(--cds-surface-0, #0b0b0b) 88%, transparent);
+}
+
+.mare-code-block pre {
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  font-family: var(--cds-font-mono, var(--font-mono, ui-monospace, monospace));
+  font-size: var(--cds-font-size-code, 0.75rem);
+  line-height: 18.5px;
+  tab-size: 2;
+  color: var(--cds-text-primary, #0b0b0b);
+  font-variation-settings: normal;
+}
+
+.mare-code-block pre code {
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  white-space: pre;
+  font-variation-settings: normal;
+}
+
+.mare-code-block pre ::selection {
+  background-color: color-mix(in srgb, var(--cds-fill-accent, #2a78d6) 24%, transparent);
+}
+
+/* --------------------------------------------------------------------------
+ * 4. KaTeX Math Rendering — Balanced Inline (1.06em) & Centered Display (1.15em)
+ * -------------------------------------------------------------------------- */
+
+.mare-prose .katex {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-size: 1.06em;
+  font-variation-settings: normal;
+  font-synthesis: initial;
+  text-rendering: auto;
+  letter-spacing: normal;
+}
+
+.mare-prose .katex-display {
+  display: block;
+  width: 100%;
+  text-align: center;
+  direction: ltr;
+  margin-block: var(--_prose-flow, 0.75em);
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 2px;
+  contain: none;
+  content-visibility: visible;
+}
+
+.mare-prose .katex-display > .katex {
+  display: block;
+  width: 100%;
+  text-align: center;
+  font-size: 1.15em;
+}
+
+.mare-prose .katex-display:has(.katex:focus-visible) {
+  border-radius: var(--cds-radius, 6px);
+  box-shadow: var(--cds-focus-shadow, 0 0 0 1px var(--cds-fill-accent, #2a78d6));
+  outline: none;
+}
+
+.mare-prose .katex-display:has(.katex:focus-visible) .katex:focus-visible {
+  box-shadow: none;
+  outline: none;
+}
+
+/* --------------------------------------------------------------------------
+ * 5. Highlight.js Warm CDS Palette (Light & Dark — Code Blocks, Tools & Diffs)
+ * -------------------------------------------------------------------------- */
+
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs {
+  background: transparent;
+  color: var(--cds-text-primary, #0b0b0b);
+}
+
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs span {
+  font-variation-settings: normal;
+}
+
+/* Light mode crisp warm syntax tokens (aligned with Claude 3P) */
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-comment,
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-quote {
+  color: var(--cds-text-muted, #898781);
+  font-style: italic;
+}
+
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-keyword,
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-selector-tag,
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-meta .hljs-keyword,
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-doctag {
+  color: #c44d22;
+}
+
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-string,
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-regexp,
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-template-variable,
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-addition {
+  color: #1c7c3e;
+}
+
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-number,
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-literal,
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-symbol,
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-bullet {
+  color: #9a5b00;
+}
+
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-title,
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-title\.function_,
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-section,
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-built_in {
+  color: #1a5fb4;
+}
+
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-type,
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-title\.class_,
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-class .hljs-title {
+  color: #6b46b8;
+}
+
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-variable,
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-subst {
+  color: #0e6f78;
+}
+
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-attr,
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-attribute,
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-property,
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-params {
+  color: #383835;
+}
+
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-tag,
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-name,
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-deletion {
+  color: #b52b47;
+}
+
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-meta {
+  color: #c44d22;
+}
+
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-operator {
+  color: #184f95;
+}
+
+:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-punctuation {
+  color: #6d6b67;
+}
+
+/* Dark mode warm CDS syntax tokens */
+:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs,
+:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs {
+  color: var(--cds-text-primary, #f0efec);
+}
+
+:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-comment, .hljs-quote),
+:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-comment, .hljs-quote) {
+  color: #898781;
+}
+
+:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-keyword, .hljs-selector-tag, .hljs-meta, .hljs-meta .hljs-keyword, .hljs-doctag),
+:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-keyword, .hljs-selector-tag, .hljs-meta, .hljs-meta .hljs-keyword, .hljs-doctag) {
+  color: #e48f6e;
+}
+
+:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-string, .hljs-regexp, .hljs-template-variable, .hljs-addition),
+:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-string, .hljs-regexp, .hljs-template-variable, .hljs-addition) {
+  color: #8fd19e;
+}
+
+:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-number, .hljs-literal, .hljs-symbol, .hljs-bullet),
+:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-number, .hljs-literal, .hljs-symbol, .hljs-bullet) {
+  color: #e9be74;
+}
+
+:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-title, .hljs-title\.function_, .hljs-section, .hljs-built_in),
+:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-title, .hljs-title\.function_, .hljs-section, .hljs-built_in) {
+  color: #86b6ef;
+}
+
+:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-type, .hljs-title\.class_, .hljs-class .hljs-title),
+:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-type, .hljs-title\.class_, .hljs-class .hljs-title) {
+  color: #b8aff2;
+}
+
+:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-variable, .hljs-subst),
+:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-variable, .hljs-subst) {
+  color: #7bc8cf;
+}
+
+:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-attr, .hljs-attribute, .hljs-property, .hljs-params),
+:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-attr, .hljs-attribute, .hljs-property, .hljs-params) {
+  color: #d2d1c7;
+}
+
+:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-tag, .hljs-name, .hljs-deletion),
+:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-tag, .hljs-name, .hljs-deletion) {
+  color: #f09595;
+}
+
+:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-operator,
+:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-operator {
+  color: #86b6ef;
+}
+
+:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-punctuation,
+:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-punctuation {
+  color: #a5a49a;
+}
+
+/* --------------------------------------------------------------------------
+ * 6. InlineDiffCard (Flat Calm Claude 3P `.epitaxy-diff`)
+ * -------------------------------------------------------------------------- */
+
+.mare-diff-card {
+  border-radius: 8px;
+  overflow: clip;
+  box-shadow:
+    inset 0 0 0 var(--cds-ring-inner, 0px) var(--cds-ring-color, var(--cds-border, rgba(11, 11, 11, 0.1))),
+    0 0 0 var(--cds-ring-outer, 1px) var(--cds-ring-color, var(--cds-border, rgba(11, 11, 11, 0.1)));
+  background: var(--cds-surface-1, #fcfcfb);
+}
+
+.epitaxy-diff {
+  --diffs-font-family: var(--cds-font-mono, var(--font-mono, ui-monospace, monospace));
+  --diffs-font-size: var(--cds-font-size-code, 0.75rem);
+  --diffs-line-height: var(--cds-leading-code, 1.0625rem);
+  --diffs-addition-color: var(--cds-text-git-added, #1e9e3c);
+  --diffs-deletion-color: var(--cds-text-git-removed, #cd2054);
+  --diffs-add-bg: color-mix(
+    in lab,
+    var(--cds-surface-1, #fcfcfb) 91%,
+    var(--diffs-addition-color)
+  );
+  --diffs-del-bg: color-mix(
+    in lab,
+    var(--cds-surface-1, #fcfcfb) 91%,
+    var(--diffs-deletion-color)
+  );
+  --diffs-add-word-bg: color-mix(in srgb, var(--diffs-addition-color) 16%, transparent);
+  --diffs-del-word-bg: color-mix(in srgb, var(--diffs-deletion-color) 16%, transparent);
+  font-family: var(--diffs-font-family);
+  font-size: var(--diffs-font-size);
+  line-height: var(--diffs-line-height);
+  font-variation-settings: normal;
+  tab-size: 2;
+}
+
+:root[data-theme="dark"] .epitaxy-diff,
+:root[data-mode="dark"] .epitaxy-diff {
+  --diffs-addition-color: var(--cds-text-git-added, #32d74b);
+  --diffs-deletion-color: var(--cds-text-git-removed, #ff2c56);
+  --diffs-add-bg: color-mix(
+    in lab,
+    var(--cds-surface-1, #151515) 86%,
+    var(--diffs-addition-color)
+  );
+  --diffs-del-bg: color-mix(
+    in lab,
+    var(--cds-surface-1, #151515) 86%,
+    var(--diffs-deletion-color)
+  );
+  --diffs-add-word-bg: color-mix(in srgb, var(--diffs-addition-color) 22%, transparent);
+  --diffs-del-word-bg: color-mix(in srgb, var(--diffs-deletion-color) 22%, transparent);
+}
+
+.epitaxy-diff-hunk {
+  font-family: var(--cds-font-sans, system-ui, sans-serif);
+  font-size: 11px;
+  line-height: 28px;
+  color: var(--cds-text-muted, #898781);
+  background: color-mix(
+    in lab,
+    var(--cds-surface-1, #fcfcfb) 96%,
+    var(--cds-text-primary, #0b0b0b)
+  );
+  padding: 0 10px;
+}
+
+.epitaxy-diff-row-add {
+  background: var(--diffs-add-bg);
+}
+
+.epitaxy-diff-row-del {
+  background: var(--diffs-del-bg);
+}
+
+.epitaxy-diff-word-add {
+  background: var(--diffs-add-word-bg);
+  border-radius: 2px;
+}
+
+.epitaxy-diff-word-del {
+  background: var(--diffs-del-word-bg);
+  border-radius: 2px;
+}
+
+.epitaxy-diff ::selection {
+  background-color: color-mix(in srgb, var(--cds-fill-accent, #2a78d6) 25%, transparent);
+}
+
+/* Background tab / window-blur energy saving */
+.mare-dot-running,
+.mare-dot-clay,
+.mare-working-halo,
+.timeline-quiet-dots > span,
+.cds-shimmer-text-active {
+  animation-play-state: var(--cds-loop-play-state, running);
+}
+
+/* --------------------------------------------------------------------------
+ * 7. Reduced Motion Guard
+ * -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .mare-user-bubble-enter,
+  .mare-dot-running,
+  .mare-dot-clay,
+  .mare-working-halo,
+  .timeline-quiet-dots > span,
+  .mare-saved-check,
+  .mare-turn-landing-highlight,
+  .cds-shimmer-text-active {
+    animation: none !important;
+  }
+
+  .mare-starter-card:hover {
+    transform: none;
+  }
+
+  .cds-shimmer-text-active {
+    background-image: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}
