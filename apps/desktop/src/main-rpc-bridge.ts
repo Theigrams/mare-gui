@@ -1230,13 +1230,18 @@ export class MainRpcBridge {
   }
 
   private async openMareConfigFile(): Promise<void> {
-    const configDir = path.join(os.homedir(), ".config", "mare");
+    const xdgConfigHome = process.env.XDG_CONFIG_HOME?.trim();
+    const configRoot =
+      xdgConfigHome && path.isAbsolute(xdgConfigHome)
+        ? xdgConfigHome
+        : path.join(os.homedir(), ".config");
+    const configDir = path.join(configRoot, "mare");
     const configPath = path.join(configDir, "init.lua");
     await mkdir(configDir, { recursive: true, mode: 0o700 });
     try {
       await writeFile(
         configPath,
-        "-- Mare user configuration (`~/.config/mare/init.lua`)\n-- Docs: https://github.com/signalridge/mare\n\nmare.setup {\n}\n",
+        "-- Mare user configuration (`$XDG_CONFIG_HOME/mare/init.lua` or `~/.config/mare/init.lua`)\n-- Docs: https://github.com/signalridge/mare\n\nmare.setup {\n}\n",
         { encoding: "utf8", flag: "wx", mode: 0o600 },
       );
     } catch (err) {

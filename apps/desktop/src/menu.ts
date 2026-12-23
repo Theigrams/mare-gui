@@ -22,7 +22,7 @@ function sendMenuAction(
 }
 
 /**
- * Installs a clean macOS-first native application menu matching Claude 3P Code View
+ * Installs a clean macOS-first native application menu with desktop workspace
  * shortcuts (New Session, Settings, Toggle Sidebar, Toggle Changes, DevTools, Quit).
  */
 export function installAppMenu(options: AppMenuOptions): void {
