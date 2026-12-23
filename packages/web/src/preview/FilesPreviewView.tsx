@@ -937,26 +937,27 @@ export function FilesPreviewView({
     return (
       <div
         data-cds="FilesPreviewView"
-        className="flex h-full flex-col overflow-hidden bg-surface-1"
+        className="@container flex h-full flex-col overflow-hidden bg-surface-1"
       >
         {/* File Preview Header */}
         <div
           className="flex h-[34px] shrink-0 items-center justify-between gap-2 bg-surface-1 px-2"
           style={{ borderBottom: "0.5px solid var(--cds-border)" }}
         >
-          <div className="flex min-w-0 flex-1 items-center gap-1.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
             <IconButton
               icon={<ArrowLeft className="h-3.5 w-3.5" />}
               label="Back to file tree"
               tooltip="Back to files"
               size="xs"
+              className="shrink-0"
               onClick={() => {
                 setSelectedFile(null);
                 setTargetLine(null);
               }}
             />
             <Tooltip content={selectedFile.path} side="bottom" align="start">
-              <span className="min-w-0 truncate font-mono text-[11.5px] text-primary">
+              <span className="min-w-0 flex-1 truncate font-mono text-[11.5px] text-primary">
                 {relPath}
               </span>
             </Tooltip>
@@ -968,20 +969,25 @@ export function FilesPreviewView({
               >
                 <span
                   data-testid="fallback-resolved-badge"
-                  className="shrink-0 rounded-[4px] border border-[var(--cds-border)] bg-alpha-1 px-1.5 py-px font-mono text-[10px] text-muted"
+                  className="hidden shrink-0 rounded-[4px] border border-[var(--cds-border)] bg-alpha-1 px-1.5 py-px font-mono text-[10px] text-muted @[460px]:inline"
                 >
                   Resolved
                 </span>
               </Tooltip>
             )}
             {fileData && (
-              <span className="shrink-0 font-mono text-[10.5px] text-muted tabular-nums">
+              <span
+                className={cn(
+                  "hidden shrink-0 font-mono text-[10.5px] whitespace-nowrap text-muted tabular-nums",
+                  isMarkdownFile ? "@[480px]:inline" : "@[360px]:inline",
+                )}
+              >
                 {formatBytes(fileData.size)}
               </span>
             )}
           </div>
 
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1.5">
             {isMarkdownFile && (
               <div
                 role="tablist"
@@ -1036,7 +1042,9 @@ export function FilesPreviewView({
               className="cds-focus-ring inline-flex h-[24px] shrink-0 cursor-pointer items-center gap-1 rounded-[var(--cds-radius)] px-1.5 text-[11.5px] font-normal text-secondary transition-colors hover:bg-fill-ghost-hover hover:text-primary"
             >
               <MessageSquarePlus className="h-3 w-3 shrink-0" />
-              <span>Ask</span>
+              <span className={cn(isMarkdownFile && "hidden @[430px]:inline")}>
+                Ask
+              </span>
             </button>
             <IconButton
               icon={

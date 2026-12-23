@@ -82,6 +82,7 @@
     line-height: 18px;
     color: var(--cds-text-secondary);
     cursor: pointer;
+    outline: none;
     transition:
       background-color var(--cds-dur-snap, 120ms) var(--cds-ease-out, ease),
       color var(--cds-dur-snap, 120ms) var(--cds-ease-out, ease);
@@ -109,6 +110,7 @@
     font-weight: 500;
     color: var(--cds-text-primary);
     cursor: pointer;
+    outline: none;
     user-select: none;
     transition: background-color var(--cds-dur-snap, 120ms) var(--cds-ease-out, ease);
   }
@@ -120,6 +122,25 @@
   .cds-btn-compact:disabled {
     opacity: 0.45;
     pointer-events: none;
+  }
+
+  /* Show focus rings strictly on keyboard :focus-visible, never lingering on mouse click */
+  .cds-chin-trigger:focus:not(:focus-visible),
+  .cds-btn-compact:focus:not(:focus-visible) {
+    outline: none;
+    box-shadow: none;
+  }
+
+  .cds-chin-trigger:focus-visible,
+  .cds-btn-compact:focus-visible {
+    outline: none;
+    box-shadow: var(--cds-focus-shadow);
+  }
+
+  .cds-popover-item:focus:not(:focus-visible),
+  .cds-focus-ring:focus:not(:focus-visible),
+  .cds-focus-ring-danger:focus:not(:focus-visible) {
+    outline: none;
   }
 
   /* Shared Inline Code Pill (Prose & UserMessage single source of truth) */

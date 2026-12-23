@@ -15,6 +15,10 @@ import {
   IconButton,
 } from "../primitives/index.js";
 import { SubagentsCard } from "./SubagentsCard.js";
+import {
+  formatParentDirForDisplay,
+  splitPath,
+} from "./sessionOverviewUtils.js";
 
 export interface SessionOverviewViewProps {
   conversation?: ConversationView | null;
@@ -81,12 +85,6 @@ function extractFilePathFromToolArgs(argsText?: string): string | null {
     // ignore partial/invalid JSON
   }
   return null;
-}
-
-function splitPath(p: string): { dir: string; base: string } {
-  const idx = p.lastIndexOf("/");
-  if (idx === -1) return { dir: "", base: p };
-  return { dir: p.slice(0, idx + 1), base: p.slice(idx + 1) };
 }
 
 export function SessionOverviewView({
@@ -272,11 +270,11 @@ export function SessionOverviewView({
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11.5px]">
-              <div className="flex items-center justify-between text-secondary">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11.5px]">
+              <div className="flex min-w-0 items-center justify-between gap-2 whitespace-nowrap text-secondary">
                 <span className="flex items-center gap-1.5">
                   <span
-                    className="h-2 w-2 rounded-[2px]"
+                    className="h-2 w-2 shrink-0 rounded-[2px]"
                     style={{ background: "var(--cds-check-blue)" }}
                   />
                   Input
@@ -285,10 +283,10 @@ export function SessionOverviewView({
                   {formatTokens(usage?.inputTokens)}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-secondary">
+              <div className="flex min-w-0 items-center justify-between gap-2 whitespace-nowrap text-secondary">
                 <span className="flex items-center gap-1.5">
                   <span
-                    className="h-2 w-2 rounded-[2px]"
+                    className="h-2 w-2 shrink-0 rounded-[2px]"
                     style={{ background: "#2ea8a0" }}
                   />
                   Cache read
@@ -297,10 +295,10 @@ export function SessionOverviewView({
                   {formatTokens(usage?.cacheReadTokens)}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-secondary">
+              <div className="flex min-w-0 items-center justify-between gap-2 whitespace-nowrap text-secondary">
                 <span className="flex items-center gap-1.5">
                   <span
-                    className="h-2 w-2 rounded-[2px]"
+                    className="h-2 w-2 shrink-0 rounded-[2px]"
                     style={{ background: "var(--cds-clay)" }}
                   />
                   Output
@@ -309,7 +307,10 @@ export function SessionOverviewView({
                   {formatTokens(usage?.outputTokens)}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-secondary">
+              <div
+                className="col-span-2 flex items-center justify-between gap-3 pt-1.5 whitespace-nowrap text-secondary"
+                style={{ borderTop: "0.5px solid var(--cds-divider)" }}
+              >
                 <span>Window</span>
                 <span className="font-mono text-muted tabular-nums">
                   {formatTokens(contextUsed)} / {formatTokens(contextWindow)}
@@ -450,6 +451,7 @@ export function SessionOverviewView({
               <div className="flex flex-col gap-0.5">
                 {stats.touchedFiles.map((file) => {
                   const { dir, base } = splitPath(file.path);
+                  const displayDir = formatParentDirForDisplay(dir);
                   return (
                     <div
                       key={file.path}
@@ -468,12 +470,19 @@ export function SessionOverviewView({
                         className="cds-focus-ring flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left outline-none"
                       >
                         <FileCode2 className="h-3.5 w-3.5 shrink-0 text-muted" />
-                        <span className="truncate text-[12px] text-primary">
+                        <span
+                          className={cn(
+                            "truncate text-[12px] text-primary",
+                            displayDir
+                              ? "max-w-[55%] shrink-0"
+                              : "min-w-0 flex-1",
+                          )}
+                        >
                           {base}
                         </span>
-                        {dir && (
+                        {displayDir && (
                           <span className="min-w-0 flex-1 truncate text-[11px] text-muted">
-                            {dir}
+                            {displayDir}
                           </span>
                         )}
                       </button>

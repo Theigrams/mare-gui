@@ -161,7 +161,7 @@ export function WorkspaceRightPane({
     >
       {/* C-2: Compact single-row floating card header with Segmented View Switcher + Expand + Close */}
       <header
-        className="cds-drag-region flex h-[38px] shrink-0 items-center justify-between gap-1 bg-surface-1 px-2 select-none"
+        className="cds-drag-region flex h-[38px] shrink-0 items-center justify-between gap-2 bg-surface-1 px-2.5 select-none"
         style={{
           borderBottom:
             "max(var(--cds-panel-line, 0.5px), 0.5px) solid var(--cds-border)",
@@ -183,17 +183,17 @@ export function WorkspaceRightPane({
                 aria-selected={active}
                 onClick={() => onSelectView(view)}
                 className={cn(
-                  "cds-focus-ring inline-flex h-[22px] shrink-0 cursor-pointer items-center gap-1 rounded-[6px] px-1.5 text-[11.5px] leading-none font-medium transition-all duration-150 cds-weight-medium",
+                  "cds-focus-ring inline-flex h-[22px] shrink-0 cursor-pointer items-center rounded-[6px] text-[11.5px] leading-none font-medium transition-all duration-150 cds-weight-medium",
                   active
-                    ? "bg-[var(--cds-segmented-thumb)] text-primary shadow-segmented-thumb"
-                    : "text-secondary hover:text-primary",
+                    ? "gap-1.5 bg-[var(--cds-segmented-thumb)] px-2.5 text-primary shadow-segmented-thumb"
+                    : "gap-1 px-1.5 text-secondary hover:text-primary @[460px]:px-2",
                 )}
               >
                 <Icon className="h-3 w-3 shrink-0" strokeWidth={1.7} />
                 <span
                   className={cn(
                     "whitespace-nowrap",
-                    !active && "hidden @[380px]:inline",
+                    !active && "hidden @[460px]:inline",
                   )}
                 >
                   {label}
