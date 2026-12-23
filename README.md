@@ -18,6 +18,7 @@ A standalone **React 19 + Vite 8 + Tailwind CSS v4** web interface and lightweig
 - **Docked Approvals & Interactive Questions** — Structured inline cards for `approval.request` and `ui.questions` / `ui.select` / `ui.confirm` / `ui.input` / `ui.editor` reverse RPC requests.
 - **Rich Markdown, Math & Code Rendering** — Virtualized conversation thread (`@tanstack/react-virtual`), GFM Markdown, KaTeX math (`remark-math` + `rehype-katex`), `highlight.js` syntax highlighting, and a CJK IME-safe TipTap composer with attachments, `@mentions`, queue/steer controls, and `agent.cancel({ clear_queue: false })`.
 - **Settings, API Keys & Config Access** — Configure provider API keys, preferred monospace code font, theme (Light / Dark / System), transcript detail level (`Normal` / `Thinking` / `Verbose`), and open `init.lua` directly from Settings (`XDG_CONFIG_HOME` aware).
+- **Auto-Generated Session Titles** — Ships a bundled, non-destructive Mare Lua plugin (`mare-gui-auto-title.lua`) that automatically names new sessions after the first completed reply with zero upstream `mare` changes. Installed safely into Mare's `user_plugins_dir` using a managed sentinel header (never overwrites user-customized files or `init.lua`), bundled inside `Mare.app`, configurable live in **Settings -> Workspace** (toggle + optional dedicated title model), and opt-out via `MARE_GUI_BUNDLED_PLUGINS=0`.
 - **Bundled SIL OFL Variable Typography + Optional Custom Fonts** — Ships with SIL OFL 1.1 **Inter Variable** and **Newsreader Variable** (supporting dark-mode optical weight adjustment), plus a zero-leak optional local font override hook (see [docs/CUSTOM_FONTS.md](docs/CUSTOM_FONTS.md)).
 
 ## Prerequisites
@@ -60,7 +61,7 @@ mare-gui/
 │   ├── contracts/      # @mare-gui/contracts — Frozen TypeScript interfaces (RPC 3.2, sessions, conversation, composer, interactions, changes, config, desktop bridge)
 │   ├── protocol/       # @mare-gui/protocol  — JSON-RPC 2.0 / RPC 3.2 client, WS & Electron IPC transports, 3-mode stream recovery, UTF-8 byte-offset delta accumulator
 │   ├── changes/        # @mare-gui/changes   — Read-only Git ChangesSource (fixed-argv git, symlink/path guard, binary & size caps, unified/split diff parser)
-│   ├── host/           # @mare-gui/host      — Shared Node host layer (mare child process manager, zero-native-addon POSIX PTY, workspace FS, terminal runner, RPC workspace authorizer)
+│   ├── host/           # @mare-gui/host      — Shared Node host layer (mare child process manager, bundled Mare Lua plugins, zero-native-addon POSIX PTY, workspace FS, terminal runner, RPC workspace authorizer)
 │   └── web/            # @mare-gui/web
 │       ├── src/
 │       │   ├── app/          # Root wiring, context, theme & DesktopBridge resolution
