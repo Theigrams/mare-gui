@@ -24,7 +24,7 @@ import {
   isAllowedRendererOrigin,
 } from "./ipc.js";
 import { MainRpcBridge } from "./main-rpc-bridge.js";
-import { MareHostManager, resolveLaunchCwd } from "./mare-host.js";
+import { MareHostManager, resolveLaunchCwd } from "@mare-gui/host";
 import { installAppMenu } from "./menu.js";
 
 export { ELECTRON_PROTOCOL_SCHEME };

@@ -17,6 +17,7 @@
     "@base-ui/react": "1.9.0",
     "@mare-gui/changes": "0.1.0",
     "@mare-gui/contracts": "0.1.0",
+    "@mare-gui/host": "0.1.0",
     "@mare-gui/protocol": "0.1.0",
     "@tanstack/react-virtual": "3.14.28",
     "@tiptap/extension-placeholder": "3.35.1",

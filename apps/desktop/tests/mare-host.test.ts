@@ -11,7 +11,7 @@ import {
   resolveLaunchCwd,
   validateLoopbackUrl,
   type MareStderrParseState,
-} from "../src/mare-host.js";
+} from "@mare-gui/host";
 
 const tempDirs: string[] = [];
 

@@ -18,7 +18,7 @@
     "dev:desktop": "concurrently --kill-others-on-fail -n vite,desktop -c magenta,green \"npm --workspace=@mare-gui/web run dev\" \"MARE_DEV_URL=http://127.0.0.1:5173 npm --workspace=@mare-gui/desktop run dev\"",
     "start:desktop": "npm --workspace=@mare-gui/desktop run start",
     "package:mac": "npm run build && node apps/desktop/scripts/package-mac-app.mjs",
-    "build": "npm --workspace=@mare-gui/contracts run build && npm --workspace=@mare-gui/protocol run build && npm --workspace=@mare-gui/changes run build && npm --workspace=@mare-gui/web run build && npm --workspace=@mare-gui/desktop run build",
+    "build": "npm --workspace=@mare-gui/contracts run build && npm --workspace=@mare-gui/protocol run build && npm --workspace=@mare-gui/changes run build && npm --workspace=@mare-gui/host run build && npm --workspace=@mare-gui/web run build && npm --workspace=@mare-gui/desktop run build",
     "typecheck": "tsc -b",
     "test": "vitest run"
   },

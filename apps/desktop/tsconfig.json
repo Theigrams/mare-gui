@@ -8,6 +8,7 @@
   "references": [
     { "path": "../../packages/contracts" },
     { "path": "../../packages/protocol" },
-    { "path": "../../packages/changes" }
+    { "path": "../../packages/changes" },
+    { "path": "../../packages/host" }
   ]
 }

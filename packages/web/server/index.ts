@@ -13,10 +13,11 @@ import type { ChangeSection } from "@mare-gui/contracts";
 import WebSocket, { WebSocketServer } from "ws";
 import {
   MareHostManager,
+  WorkspacePtyManager,
   readHostToken,
   resolveLaunchCwd,
   validateLoopbackUrl,
-} from "./mare-host.js";
+} from "@mare-gui/host";
 import {
   GATEWAY_BOOTSTRAP_HEADER,
   GATEWAY_SESSION_COOKIE,
@@ -27,7 +28,6 @@ import {
   validateGatewaySessionAuth,
   verifyRealPathInsideRoot,
 } from "./security.js";
-import { WorkspacePtyManager } from "./terminal-pty.js";
 import { WorkspaceTerminalRunner } from "./terminal-runner.js";
 import {
   listWorkspaceDir,

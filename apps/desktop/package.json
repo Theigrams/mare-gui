@@ -16,6 +16,7 @@
   "dependencies": {
     "@mare-gui/changes": "0.1.0",
     "@mare-gui/contracts": "0.1.0",
+    "@mare-gui/host": "0.1.0",
     "@mare-gui/protocol": "0.1.0",
     "ws": "8.23.0"
   },

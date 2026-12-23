@@ -41,8 +41,11 @@ import {
   safelyDisposeSocket,
   type IpcSenderEventLike,
 } from "./ipc.js";
-import type { MareHostManager, MareHostStatus } from "./mare-host.js";
-import { WorkspacePtyManager } from "./terminal-pty.js";
+import {
+  WorkspacePtyManager,
+  type MareHostManager,
+  type MareHostStatus,
+} from "@mare-gui/host";
 import { WorkspaceTerminalRunner } from "./terminal-runner.js";
 import {
   listWorkspaceDir,
