@@ -1,0 +1,77 @@
+/* Optional Local / Custom Font Overrides for Mare GUI
+ * ============================================================================
+ * Copy this file to `packages/web/src/styles/local-fonts.css` (gitignored) to
+ * load your own local or licensed fonts without modifying tracked files.
+ *
+ * When `local-fonts.css` is absent (the default OSS build / CI), Vite resolves
+ * `virtual:mare-local-fonts.css` to an empty stylesheet with zero warnings.
+ * When present, Vite processes this file directly and bundles any relative
+ * `url("../assets/custom-fonts/...")` font files (`.woff2`, `.ttf`, `.otf`)
+ * into the web and Electron builds automatically.
+ *
+ * Works with any locally installed or user-licensed variable/static fonts
+ * (e.g., custom sans/serif/mono families, commercial typefaces, or Nerd Fonts).
+ */
+
+/* --- Option A: Bundle local font files from ../assets/custom-fonts/ (gitignored) --- */
+/*
+@font-face {
+  font-family: "Custom Sans";
+  src: url("../assets/custom-fonts/CustomSans-Roman-Variable.woff2")
+    format("woff2");
+  font-weight: 300 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Custom Sans";
+  src: url("../assets/custom-fonts/CustomSans-Italic-Variable.woff2")
+    format("woff2");
+  font-weight: 300 800;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Custom Serif";
+  src: url("../assets/custom-fonts/CustomSerif-Roman-Variable.woff2")
+    format("woff2");
+  font-weight: 300 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Custom Serif";
+  src: url("../assets/custom-fonts/CustomSerif-Italic-Variable.woff2")
+    format("woff2");
+  font-weight: 300 800;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Custom Mono";
+  src: url("../assets/custom-fonts/CustomMono-Variable.woff2")
+    format("woff2");
+  font-weight: 300 800;
+  font-style: normal;
+  font-display: swap;
+}
+*/
+
+/* --- Option B: Reference system-installed fonts directly (or combine with Option A) --- */
+/*
+:root {
+  --cds-font-sans: "Custom Sans", var(--font-sans-fallbacks);
+  --cds-font-sans-display: var(--cds-font-sans);
+  --cds-font-voice:
+    "Custom Serif", ui-serif, Georgia, "Times New Roman",
+    var(--font-cjk-sans-fallback), serif;
+  --cds-code-font:
+    "Custom Mono", "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas,
+    monospace;
+  --cds-font-mono: var(--cds-code-font, var(--font-ui-mono));
+}
+*/

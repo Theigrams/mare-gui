@@ -1,67 +1,13 @@
-/* Bundled Anthropic variable fonts (copied into packages/web/src/assets/fonts
- * so Vite bundles them into dist/assets for portable Web & Electron delivery
- * with zero system-font installation required on any machine).
- * OpenType fvar axes verified: wght 300..800, opsz 16..48. */
-
-@font-face {
-  font-family: "anthropic-sans";
-  src: url("../assets/fonts/AnthropicSans-Romans-Variable-25x258.ttf")
-    format("truetype");
-  font-weight: 300 800;
-  font-style: normal;
-  font-display: swap;
-  font-feature-settings: "dlig" 0;
-}
-
-@font-face {
-  font-family: "anthropic-sans";
-  src: url("../assets/fonts/AnthropicSans-Italics-Variable-25x258.ttf")
-    format("truetype");
-  font-weight: 300 800;
-  font-style: italic;
-  font-display: swap;
-  font-feature-settings: "dlig" 0;
-}
-
-@font-face {
-  font-family: "anthropic-serif";
-  src: url("../assets/fonts/AnthropicSerif-Romans-Variable-25x258.ttf")
-    format("truetype");
-  font-weight: 300 800;
-  font-style: normal;
-  font-display: swap;
-  font-feature-settings: "dlig" 0;
-}
-
-@font-face {
-  font-family: "anthropic-serif";
-  src: url("../assets/fonts/AnthropicSerif-Italics-Variable-25x258.ttf")
-    format("truetype");
-  font-weight: 300 800;
-  font-style: italic;
-  font-display: swap;
-  font-feature-settings: "dlig" 0;
-}
-
-@font-face {
-  font-family: "anthropic-mono";
-  src:
-    local("Anthropic Mono Web"),
-    local("AnthropicMonoWebWeb-Regular");
-  font-weight: 300 800;
-  font-style: normal;
-  font-display: swap;
-}
-
-/* Metric-adjusted Serif Fallback when Anthropic Serif is unavailable */
-@font-face {
-  font-family: "Anthropic Serif Fallback Georgia";
-  src: local("Georgia");
-  size-adjust: 104.79%;
-  ascent-override: 94.71%;
-  descent-override: 24.57%;
-  line-gap-override: 0%;
-}
+/* Typography tokens for Mare GUI.
+ *
+ * Default bundled variable typefaces (SIL OFL 1.1, imported in src/app/main.tsx):
+ * - UI Sans: Inter Variable (opsz 14..32, wght 100..900, Roman + Italic)
+ * - Prose Serif / Voice: Newsreader Variable (opsz 6..72, wght 200..800, Roman + Italic)
+ * - Code Mono: SF Mono / JetBrains Mono / system monospace stack
+ *
+ * To use locally installed or custom fonts without modifying tracked files,
+ * copy src/styles/local-fonts.example.css to src/styles/local-fonts.css (gitignored).
+ */
 
 :root {
   --font-cjk-sans-fallback:
@@ -72,19 +18,18 @@
     ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     Helvetica, Arial, var(--font-cjk-sans-fallback), sans-serif;
 
-  --font-anthropic-sans: "anthropic-sans", var(--font-sans-fallbacks);
-  --font-anthropic-serif:
-    "anthropic-serif", "Anthropic Serif Fallback Georgia",
-    ui-serif, Georgia, "Times New Roman", var(--font-cjk-sans-fallback), serif;
-  --font-anthropic-mono:
-    "anthropic-mono", "SF Mono", "JetBrains Mono",
-    ui-monospace, Menlo, Consolas, monospace;
+  --font-ui-sans: "Inter Variable", var(--font-sans-fallbacks);
+  --font-ui-serif:
+    "Newsreader Variable", ui-serif, Georgia, "Times New Roman",
+    var(--font-cjk-sans-fallback), serif;
+  --font-ui-mono:
+    "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
 
-  --cds-font-sans: var(--font-anthropic-sans);
+  --cds-font-sans: var(--font-ui-sans);
   --cds-font-sans-display: var(--cds-font-sans);
-  --cds-font-voice: var(--font-anthropic-serif);
-  --cds-code-font: var(--font-anthropic-mono);
-  --cds-font-mono: var(--cds-code-font, var(--font-anthropic-mono));
+  --cds-font-voice: var(--font-ui-serif);
+  --cds-code-font: var(--font-ui-mono);
+  --cds-font-mono: var(--cds-code-font, var(--font-ui-mono));
 
   /* Backwards-compatible aliases */
   --font-sans: var(--cds-font-sans);

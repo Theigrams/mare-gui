@@ -1,7 +1,34 @@
+import { existsSync } from "node:fs";
 import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
+
+const VIRTUAL_LOCAL_FONTS_ID = "virtual:mare-local-fonts.css";
+const RESOLVED_EMPTY_LOCAL_FONTS_ID = "\0virtual:mare-local-fonts.css";
+const LOCAL_FONTS_CSS_PATH = path.resolve(
+  import.meta.dirname,
+  "src/styles/local-fonts.css",
+);
+
+function mareLocalFontsPlugin(): Plugin {
+  return {
+    name: "mare-local-fonts",
+    resolveId(id) {
+      if (id !== VIRTUAL_LOCAL_FONTS_ID) return undefined;
+      if (existsSync(LOCAL_FONTS_CSS_PATH)) {
+        return LOCAL_FONTS_CSS_PATH;
+      }
+      return RESOLVED_EMPTY_LOCAL_FONTS_ID;
+    },
+    load(id) {
+      if (id === RESOLVED_EMPTY_LOCAL_FONTS_ID) {
+        return "";
+      }
+      return undefined;
+    },
+  };
+}
 
 const gatewayTarget = process.env.MARE_GATEWAY_URL || "http://127.0.0.1:3090";
 const isFixtureDev = process.env.VITE_MARE_MODE === "fixtures";
@@ -36,7 +63,7 @@ function matchVendorChunk(id: string): string | undefined {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [mareLocalFontsPlugin(), react(), tailwindcss()],
   resolve: {
     alias: {
       "@mare-gui/contracts": path.resolve(

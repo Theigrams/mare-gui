@@ -1,6 +1,11 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import "@fontsource-variable/inter/standard.css";
+import "@fontsource-variable/inter/standard-italic.css";
+import "@fontsource-variable/newsreader/standard.css";
+import "@fontsource-variable/newsreader/standard-italic.css";
 import "../styles/index.css";
+import "virtual:mare-local-fonts.css";
 import "katex/dist/katex.min.css";
 import "../conversation/prose.css";
 import "../diff-panel/diff.css";

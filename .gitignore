@@ -12,5 +12,6 @@ coverage/
 .env.local
 *.log
 packages/web/src/styles/local-fonts.css
-packages/web/src/assets/custom-fonts/
+packages/web/src/assets/custom-fonts/*
+!packages/web/src/assets/custom-fonts/README.md
 
