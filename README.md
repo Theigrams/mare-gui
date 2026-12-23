@@ -56,6 +56,18 @@ Docked tool approval card (`Deny` / `Allow for session` / `Allow once`), inline 
 
 ## Quick Start
 
+### Download (macOS)
+
+Prebuilt macOS (Apple Silicon `arm64`) `.dmg` and `.zip` bundles are published on [GitHub Releases](https://github.com/Theigrams/mare-gui/releases) alongside `SHA256SUMS.txt`.
+
+> **Ad-hoc signing note**: Release builds are ad-hoc signed (not notarized with an Apple Developer ID). If macOS Gatekeeper warns on first launch after dragging `Mare.app` into `/Applications`, clear the quarantine attribute once:
+>
+> ```bash
+> xattr -cr /Applications/Mare.app
+> ```
+
+### Run from Source
+
 ```bash
 npm install
 ```
@@ -69,7 +81,7 @@ npm install
 | `npm run start:web` | Serve the built web client (`packages/web/dist`), `/rpc` WS proxy, and `/api/*` endpoints from the loopback gateway (`http://127.0.0.1:3090`). Run `npm run build` first. |
 | `npm run dev:desktop` | Launch Electron against the live Vite dev server with Main-process `mare` hosting and narrow sandboxed IPC. |
 | `npm run start:desktop` | Launch Electron serving built assets over the privileged `mare-gui://app` protocol. Run `npm run build` first. |
-| `npm run package:mac` | Build all workspaces and package a self-contained macOS `apps/desktop/dist/Mare.app` (supports `--out <path>`, `--install [path]`, and `--no-sign`). |
+| `npm run package:mac` | Build all workspaces and package a self-contained macOS `apps/desktop/dist/Mare.app` (supports `--out <path>`, `--install [path]`, `--no-sign`, and `-- --zip --dmg` to generate release `.zip`, `.dmg`, and `SHA256SUMS.txt` in `apps/desktop/dist/release/`). |
 
 ### Build, Typecheck & Test
 
