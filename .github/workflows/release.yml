@@ -1,0 +1,138 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.0). Defaults to v<package.json version>."
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release-macos:
+    name: Build & Publish macOS Release (arm64)
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Resolve release tag
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          INPUT_TAG="${{ github.event.inputs.tag }}"
+          if [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          elif [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="${{ github.ref_name }}"
+          else
+            PKG_VER="$(node -p "require('./package.json').version")"
+            TAG="v${PKG_VER}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Resolved release tag: ${TAG}"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck all workspaces
+        run: npm run typecheck
+
+      - name: Build all workspaces
+        run: npm run build
+
+      - name: Validate desktop script syntax
+        run: node --check apps/desktop/scripts/*.mjs
+
+      - name: Verify Electron preload sandbox invariant
+        shell: bash
+        run: |
+          set -euo pipefail
+          PRELOAD="apps/desktop/dist/preload.cjs"
+          test -f "$PRELOAD"
+          MATCHES="$(grep -n 'require(' "$PRELOAD" || true)"
+          printf '%s\n' "$MATCHES"
+          if [ -z "$MATCHES" ]; then
+            echo "ERROR: Expected require(\"electron\") in $PRELOAD" >&2
+            exit 1
+          fi
+          DISALLOWED="$(printf '%s\n' "$MATCHES" | grep -vE 'require\(["'\'']electron["'\'']\)' || true)"
+          if [ -n "$DISALLOWED" ]; then
+            echo "ERROR: Sandboxed preload contains disallowed require() calls:" >&2
+            printf '%s\n' "$DISALLOWED" >&2
+            exit 1
+          fi
+
+      - name: Run unit tests
+        run: npm run test:unit
+
+      - name: Package macOS .dmg, .zip, and SHA256SUMS.txt
+        shell: bash
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          node apps/desktop/scripts/package-mac-app.mjs --zip --dmg --version "${TAG}"
+          ls -lh apps/desktop/dist/release/
+          cat apps/desktop/dist/release/SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          RELEASE_DIR="apps/desktop/dist/release"
+          NOTES_FILE="/tmp/mare-release-notes.md"
+          cat > "$NOTES_FILE" <<EOF
+          ## Mare ${TAG} (macOS Apple Silicon)
+
+          Prebuilt standalone desktop app (\`Mare.app\`) for macOS \`arm64\` — available as a drag-to-Applications \`.dmg\` image and a \`.zip\` archive, with \`SHA256SUMS.txt\`.
+
+          ### Prerequisites
+          - [\`signalridge/mare\`](https://github.com/signalridge/mare) \`>= 1.2.2\` (RPC \`3.2\`) installed in \`PATH\` or \`~/.local/bin/mare\` (override with \`MARE_BIN\`).
+
+          ### Installation (macOS)
+          1. Download \`Mare-${TAG}-macos-arm64.dmg\` (or \`.zip\`) and drag **Mare.app** into \`/Applications\`.
+          2. **Ad-hoc signing note**: Prebuilt releases are ad-hoc signed without an Apple Developer notarization certificate. If macOS Gatekeeper warns on first launch, remove the quarantine attribute once and reopen:
+             \`\`\`bash
+             xattr -cr /Applications/Mare.app
+             \`\`\`
+
+          ### Verify Checksums
+          \`\`\`bash
+          shasum -a 256 -c SHA256SUMS.txt
+          \`\`\`
+          EOF
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" \
+              "${RELEASE_DIR}"/*.dmg \
+              "${RELEASE_DIR}"/*.zip \
+              "${RELEASE_DIR}/SHA256SUMS.txt" \
+              --clobber
+            gh release edit "${TAG}" --notes-file "$NOTES_FILE"
+          else
+            gh release create "${TAG}" \
+              "${RELEASE_DIR}"/*.dmg \
+              "${RELEASE_DIR}"/*.zip \
+              "${RELEASE_DIR}/SHA256SUMS.txt" \
+              --target "${GITHUB_SHA}" \
+              --title "Mare ${TAG}" \
+              --notes-file "$NOTES_FILE"
+          fi

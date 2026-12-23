@@ -1,11 +1,15 @@
+import { createHash } from "node:crypto";
 import {
   copyFileSync,
   cpSync,
+  createReadStream,
   existsSync,
   mkdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
+  symlinkSync,
   utimesSync,
   writeFileSync,
 } from "node:fs";
@@ -21,6 +25,7 @@ import {
   patchInfoPlist,
   PRODUCT_NAME,
   resolveSourceElectronApp,
+  runOrThrow,
   verifyAppBundleSignature,
 } from "./mac-bundle-utils.mjs";
 
@@ -31,6 +36,7 @@ const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const desktopRoot = path.resolve(scriptDir, "..");
 const repoRoot = path.resolve(desktopRoot, "..", "..");
 const distDir = path.join(desktopRoot, "dist");
+const defaultReleaseDir = path.join(distDir, "release");
 const webDistDir = path.join(repoRoot, "packages", "web", "dist");
 const hostPluginsDir = path.join(repoRoot, "packages", "host", "plugins");
 const assetsDir = path.join(desktopRoot, "assets");
@@ -40,6 +46,10 @@ function parseArgs(argv) {
   let outPath = null;
   let installPath = null;
   let noSign = false;
+  let makeZip = false;
+  let makeDmg = false;
+  let releaseVersion = null;
+  let releaseDir = defaultReleaseDir;
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -65,9 +75,39 @@ function parseArgs(argv) {
       installPath = val ? path.resolve(val) : DEFAULT_INSTALL_PATH;
     } else if (arg === "--no-sign") {
       noSign = true;
+    } else if (arg === "--zip") {
+      makeZip = true;
+    } else if (arg === "--dmg") {
+      makeDmg = true;
+    } else if (arg === "--version") {
+      const next = argv[i + 1];
+      if (!next || next.startsWith("-")) {
+        throw new Error("--version requires a version string (e.g. v0.1.0)");
+      }
+      releaseVersion = next.trim();
+      i++;
+    } else if (arg.startsWith("--version=")) {
+      const val = arg.slice("--version=".length).trim();
+      if (!val) {
+        throw new Error("--version requires a non-empty version string");
+      }
+      releaseVersion = val;
+    } else if (arg === "--release-dir") {
+      const next = argv[i + 1];
+      if (!next || next.startsWith("-")) {
+        throw new Error("--release-dir requires a directory path");
+      }
+      releaseDir = path.resolve(next);
+      i++;
+    } else if (arg.startsWith("--release-dir=")) {
+      const val = arg.slice("--release-dir=".length).trim();
+      if (!val) {
+        throw new Error("--release-dir requires a non-empty directory path");
+      }
+      releaseDir = path.resolve(val);
     } else if (arg === "-h" || arg === "--help") {
       console.log(
-        "Usage: node apps/desktop/scripts/package-mac-app.mjs [--out <path>] [--install [path]] [--no-sign]",
+        "Usage: node apps/desktop/scripts/package-mac-app.mjs [--out <path>] [--install [path]] [--no-sign] [--zip] [--dmg] [--version <ver>] [--release-dir <dir>]",
       );
       process.exit(0);
     } else {
@@ -82,7 +122,15 @@ function parseArgs(argv) {
     outPath = path.join(distDir, `${PRODUCT_NAME}.app`);
   }
 
-  return { outPath, installPath, noSign };
+  return {
+    outPath,
+    installPath,
+    noSign,
+    makeZip,
+    makeDmg,
+    releaseVersion,
+    releaseDir,
+  };
 }
 
 function assertPreloadSandboxInvariant(preloadPath) {
@@ -171,9 +219,9 @@ function assertRuntimeWsDependency(appDir, wsDestDir) {
   }
 
   const appRequire = createRequire(path.join(appDir, "package.json"));
-  const resolvedWsEntry = appRequire.resolve("ws");
-  const resolvedDestPrefix = `${path.resolve(wsDestDir)}${path.sep}`;
-  if (!path.resolve(resolvedWsEntry).startsWith(resolvedDestPrefix)) {
+  const resolvedWsEntry = realpathSync(appRequire.resolve("ws"));
+  const resolvedDestPrefix = `${realpathSync(wsDestDir)}${path.sep}`;
+  if (!resolvedWsEntry.startsWith(resolvedDestPrefix)) {
     throw new Error(
       `Bundled ws resolved outside ${wsDestDir}: ${resolvedWsEntry}`,
     );
@@ -231,12 +279,89 @@ function atomicReplaceAppBundle(sourceAppDir, targetAppPath) {
   }
 }
 
-function main() {
+function createZipArchive(appPath, zipPath) {
+  rmSync(zipPath, { force: true });
+  runOrThrow(
+    "ditto",
+    ["-c", "-k", "--sequesterRsrc", "--keepParent", appPath, zipPath],
+    `Creating ZIP archive (${path.basename(zipPath)})`,
+  );
+}
+
+function createDmgArchive(appPath, dmgPath, releaseDir) {
+  const dmgStageDir = path.join(releaseDir, `.dmg-stage-${process.pid}`);
+  rmSync(dmgStageDir, { recursive: true, force: true });
+  rmSync(dmgPath, { force: true });
+  mkdirSync(dmgStageDir, { recursive: true });
+
+  try {
+    copyAppBundle(
+      appPath,
+      path.join(dmgStageDir, `${PRODUCT_NAME}.app`),
+      `Staging ${PRODUCT_NAME}.app for DMG`,
+    );
+    symlinkSync("/Applications", path.join(dmgStageDir, "Applications"));
+
+    runOrThrow(
+      "hdiutil",
+      [
+        "create",
+        "-volname",
+        PRODUCT_NAME,
+        "-srcfolder",
+        dmgStageDir,
+        "-ov",
+        "-format",
+        "UDZO",
+        "-imagekey",
+        "zlib-level=9",
+        dmgPath,
+      ],
+      `Creating DMG image (${path.basename(dmgPath)})`,
+    );
+  } finally {
+    rmSync(dmgStageDir, { recursive: true, force: true });
+  }
+}
+
+function sha256File(filePath) {
+  return new Promise((resolve, reject) => {
+    const hash = createHash("sha256");
+    const stream = createReadStream(filePath);
+    stream.on("data", (chunk) => hash.update(chunk));
+    stream.on("error", reject);
+    stream.on("end", () => resolve(hash.digest("hex")));
+  });
+}
+
+async function writeSha256Sums(releaseDir, artifactPaths) {
+  const sortedPaths = [...artifactPaths].sort((a, b) =>
+    path.basename(a).localeCompare(path.basename(b)),
+  );
+  const lines = [];
+  for (const filePath of sortedPaths) {
+    const digest = await sha256File(filePath);
+    lines.push(`${digest}  ${path.basename(filePath)}`);
+  }
+  const sumsPath = path.join(releaseDir, "SHA256SUMS.txt");
+  writeFileSync(sumsPath, `${lines.join("\n")}\n`, "utf8");
+  return sumsPath;
+}
+
+async function main() {
   if (process.platform !== "darwin") {
     throw new Error("package-mac-app.mjs only supports macOS (darwin)");
   }
 
-  const { outPath, installPath, noSign } = parseArgs(process.argv.slice(2));
+  const {
+    outPath,
+    installPath,
+    noSign,
+    makeZip,
+    makeDmg,
+    releaseVersion: requestedVersion,
+    releaseDir,
+  } = parseArgs(process.argv.slice(2));
 
   const mainBundlePath = path.join(distDir, "main.mjs");
   const preloadBundlePath = path.join(distDir, "preload.cjs");
@@ -264,7 +389,9 @@ function main() {
 
   const electronBin = require("electron");
   const desktopPkg = require("../package.json");
-  const version = desktopPkg.version || "0.1.0";
+  const pkgVersion = desktopPkg.version || "0.1.0";
+  const releaseVersion = requestedVersion || `v${pkgVersion}`;
+  const bundleVersion = releaseVersion.replace(/^v/i, "") || pkgVersion;
   const sourceElectronApp = resolveSourceElectronApp(electronBin);
 
   const stagingParent = outPath ? path.dirname(outPath) : distDir;
@@ -294,7 +421,7 @@ function main() {
 
     // Patch Info.plist
     const plistPath = path.join(stagingAppDir, "Contents", "Info.plist");
-    patchInfoPlist(plistPath, version, {
+    patchInfoPlist(plistPath, bundleVersion, {
       removeAsarIntegrity: true,
       iconFileName: ICON_ICNS_NAME,
     });
@@ -313,7 +440,7 @@ function main() {
       `${JSON.stringify(
         {
           name: "mare",
-          version,
+          version: bundleVersion,
           type: "module",
           main: "dist/boot.mjs",
         },
@@ -369,10 +496,39 @@ function main() {
       }
       console.log(`[package-mac] Installed standalone bundle -> ${installPath}`);
     }
+
+    if (makeZip || makeDmg) {
+      const bundleToArchive = outPath ?? installPath;
+      if (!bundleToArchive || !existsSync(bundleToArchive)) {
+        throw new Error("Could not locate packaged Mare.app bundle for release archiving");
+      }
+
+      mkdirSync(releaseDir, { recursive: true });
+      const arch = process.arch;
+      const baseArchiveName = `${PRODUCT_NAME}-${releaseVersion}-macos-${arch}`;
+      const producedArtifacts = [];
+
+      if (makeZip) {
+        const zipPath = path.join(releaseDir, `${baseArchiveName}.zip`);
+        createZipArchive(bundleToArchive, zipPath);
+        producedArtifacts.push(zipPath);
+        console.log(`[package-mac] Created ZIP archive -> ${zipPath}`);
+      }
+
+      if (makeDmg) {
+        const dmgPath = path.join(releaseDir, `${baseArchiveName}.dmg`);
+        createDmgArchive(bundleToArchive, dmgPath, releaseDir);
+        producedArtifacts.push(dmgPath);
+        console.log(`[package-mac] Created DMG image -> ${dmgPath}`);
+      }
+
+      const sumsPath = await writeSha256Sums(releaseDir, producedArtifacts);
+      console.log(`[package-mac] Wrote SHA-256 checksums -> ${sumsPath}`);
+    }
   } catch (err) {
     rmSync(stagingAppDir, { recursive: true, force: true });
     throw err;
   }
 }
 
-main();
+await main();
