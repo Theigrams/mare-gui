@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import {
   copyFileSync,
   cpSync,
@@ -13,11 +12,18 @@ import {
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  adHocSignAppBundle,
+  copyAppBundle,
+  FINDER_CWD_FALLBACK_SNIPPET,
+  ICON_ICNS_NAME,
+  ICON_PNG_NAME,
+  patchInfoPlist,
+  PRODUCT_NAME,
+  resolveSourceElectronApp,
+  verifyAppBundleSignature,
+} from "./mac-bundle-utils.mjs";
 
-const PRODUCT_NAME = "Mare";
-const BUNDLE_ID = "local.mare.gui";
-const ICON_ICNS_NAME = "icon.icns";
-const ICON_PNG_NAME = "icon.png";
 const DEFAULT_INSTALL_PATH = `/Applications/${PRODUCT_NAME}.app`;
 
 const require = createRequire(import.meta.url);
@@ -31,6 +37,7 @@ const assetsDir = path.join(desktopRoot, "assets");
 function parseArgs(argv) {
   let outPath = null;
   let installPath = null;
+  let noSign = false;
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -54,9 +61,11 @@ function parseArgs(argv) {
     } else if (arg.startsWith("--install=")) {
       const val = arg.slice("--install=".length).trim();
       installPath = val ? path.resolve(val) : DEFAULT_INSTALL_PATH;
+    } else if (arg === "--no-sign") {
+      noSign = true;
     } else if (arg === "-h" || arg === "--help") {
       console.log(
-        "Usage: node apps/desktop/scripts/package-mac-app.mjs [--out <path>] [--install [path]]",
+        "Usage: node apps/desktop/scripts/package-mac-app.mjs [--out <path>] [--install [path]] [--no-sign]",
       );
       process.exit(0);
     } else {
@@ -71,35 +80,7 @@ function parseArgs(argv) {
     outPath = path.join(distDir, `${PRODUCT_NAME}.app`);
   }
 
-  return { outPath, installPath };
-}
-
-function runOrThrow(cmd, args, label) {
-  const result = spawnSync(cmd, args, {
-    stdio: ["ignore", "pipe", "pipe"],
-    encoding: "utf8",
-  });
-  if (result.error) {
-    throw new Error(`${label} failed to spawn ${cmd}: ${result.error.message}`);
-  }
-  if (result.status !== 0) {
-    const details = (result.stderr || result.stdout || "").trim();
-    throw new Error(
-      `${label} failed (${cmd} exited ${result.status})${details ? `: ${details}` : ""}`,
-    );
-  }
-}
-
-function copyBundle(srcApp, destApp) {
-  const clone = spawnSync("cp", ["-Rc", srcApp, destApp], {
-    stdio: ["ignore", "pipe", "pipe"],
-    encoding: "utf8",
-  });
-  if (!clone.error && clone.status === 0) {
-    return;
-  }
-  rmSync(destApp, { recursive: true, force: true });
-  runOrThrow("cp", ["-R", srcApp, destApp], `Copying ${path.basename(srcApp)}`);
+  return { outPath, installPath, noSign };
 }
 
 function assertPreloadSandboxInvariant(preloadPath) {
@@ -113,30 +94,6 @@ function assertPreloadSandboxInvariant(preloadPath) {
   if (matches.length === 0 || disallowed.length > 0) {
     throw new Error(
       `Preload sandbox invariant violated in ${preloadPath}: require() calls = [${matches.join(", ")}]`,
-    );
-  }
-}
-
-function patchInfoPlist(plistPath, version) {
-  // Remove ElectronAsarIntegrity because default_app.asar is removed in the standalone bundle.
-  spawnSync("plutil", ["-remove", "ElectronAsarIntegrity", plistPath], {
-    stdio: "ignore",
-  });
-
-  const entries = [
-    ["CFBundleName", PRODUCT_NAME],
-    ["CFBundleDisplayName", PRODUCT_NAME],
-    ["CFBundleExecutable", PRODUCT_NAME],
-    ["CFBundleIdentifier", BUNDLE_ID],
-    ["CFBundleShortVersionString", version],
-    ["CFBundleVersion", version],
-    ["CFBundleIconFile", ICON_ICNS_NAME],
-  ];
-  for (const [key, value] of entries) {
-    runOrThrow(
-      "plutil",
-      ["-replace", key, "-string", value, plistPath],
-      `Patching Info.plist (${key})`,
     );
   }
 }
@@ -170,20 +127,7 @@ for (const dir of [...standardToolDirs, ...existingPath]) {
 }
 process.env.PATH = mergedPath.join(path.delimiter);
 
-// Finder / Spotlight / Dock launches start with cwd === "/". Fall back cleanly to
-// the user's home directory when no explicit MARE_CWD or INIT_CWD was provided.
-if (!process.env.MARE_CWD && !process.env.INIT_CWD) {
-  const cwd = process.cwd();
-  if (path.parse(cwd).root === cwd) {
-    try {
-      if (statSync(home).isDirectory()) {
-        process.env.MARE_CWD = home;
-      }
-    } catch {
-      // ignore
-    }
-  }
-}
+${FINDER_CWD_FALLBACK_SNIPPET}
 
 await import("./main.mjs");
 `;
@@ -206,6 +150,32 @@ function copyRuntimeWsDependency(appDir) {
       cpSync(src, path.join(wsDestDir, rel), { recursive: true });
     }
   }
+
+  return wsDestDir;
+}
+
+function assertRuntimeWsDependency(appDir, wsDestDir) {
+  const requiredEntries = [
+    path.join(wsDestDir, "package.json"),
+    path.join(wsDestDir, "index.js"),
+    path.join(wsDestDir, "lib"),
+  ];
+  for (const entry of requiredEntries) {
+    if (!existsSync(entry)) {
+      throw new Error(
+        `Runtime ws dependency copy is incomplete: missing ${entry}`,
+      );
+    }
+  }
+
+  const appRequire = createRequire(path.join(appDir, "package.json"));
+  const resolvedWsEntry = appRequire.resolve("ws");
+  const resolvedDestPrefix = `${path.resolve(wsDestDir)}${path.sep}`;
+  if (!path.resolve(resolvedWsEntry).startsWith(resolvedDestPrefix)) {
+    throw new Error(
+      `Bundled ws resolved outside ${wsDestDir}: ${resolvedWsEntry}`,
+    );
+  }
 }
 
 function atomicReplaceAppBundle(sourceAppDir, targetAppPath) {
@@ -218,7 +188,7 @@ function atomicReplaceAppBundle(sourceAppDir, targetAppPath) {
   rmSync(stagePath, { recursive: true, force: true });
   rmSync(backupPath, { recursive: true, force: true });
 
-  copyBundle(sourceAppDir, stagePath);
+  copyAppBundle(sourceAppDir, stagePath);
 
   const hadExisting = existsSync(targetAppPath);
   try {
@@ -255,7 +225,7 @@ function main() {
     throw new Error("package-mac-app.mjs only supports macOS (darwin)");
   }
 
-  const { outPath, installPath } = parseArgs(process.argv.slice(2));
+  const { outPath, installPath, noSign } = parseArgs(process.argv.slice(2));
 
   const mainBundlePath = path.join(distDir, "main.mjs");
   const preloadBundlePath = path.join(distDir, "preload.cjs");
@@ -282,13 +252,7 @@ function main() {
   const electronBin = require("electron");
   const desktopPkg = require("../package.json");
   const version = desktopPkg.version || "0.1.0";
-
-  const sourceElectronApp = path.resolve(electronBin, "..", "..", "..");
-  if (!sourceElectronApp.endsWith(".app") || !existsSync(sourceElectronApp)) {
-    throw new Error(
-      `Could not locate Electron.app from binary path: ${electronBin}`,
-    );
-  }
+  const sourceElectronApp = resolveSourceElectronApp(electronBin);
 
   const stagingParent = outPath ? path.dirname(outPath) : distDir;
   mkdirSync(stagingParent, { recursive: true });
@@ -299,7 +263,7 @@ function main() {
   rmSync(stagingAppDir, { recursive: true, force: true });
 
   try {
-    copyBundle(sourceElectronApp, stagingAppDir);
+    copyAppBundle(sourceElectronApp, stagingAppDir);
 
     // Rename executable: Electron -> Mare
     const oldExec = path.join(stagingAppDir, "Contents", "MacOS", "Electron");
@@ -317,7 +281,10 @@ function main() {
 
     // Patch Info.plist
     const plistPath = path.join(stagingAppDir, "Contents", "Info.plist");
-    patchInfoPlist(plistPath, version);
+    patchInfoPlist(plistPath, version, {
+      removeAsarIntegrity: true,
+      iconFileName: ICON_ICNS_NAME,
+    });
 
     // Assemble 100% self-contained Contents/Resources/app/
     const appDir = path.join(resourcesDir, "app");
@@ -347,19 +314,19 @@ function main() {
     copyFileSync(preloadBundlePath, path.join(appDistDir, "preload.cjs"));
     copyFileSync(iconPngPath, path.join(appAssetsDir, ICON_PNG_NAME));
     cpSync(webDistDir, appWebDistDir, { recursive: true });
-    copyRuntimeWsDependency(appDir);
 
-    // Ad-hoc sign and strictly verify
-    runOrThrow(
-      "codesign",
-      ["--force", "--deep", "--sign", "-", stagingAppDir],
-      "Ad-hoc signing standalone Mare.app",
-    );
-    runOrThrow(
-      "codesign",
-      ["--verify", "--deep", "--strict", stagingAppDir],
-      "Verifying standalone Mare.app signature",
-    );
+    const wsDestDir = copyRuntimeWsDependency(appDir);
+    assertRuntimeWsDependency(appDir, wsDestDir);
+
+    if (noSign) {
+      console.log("[package-mac] Skipping ad-hoc codesign (--no-sign)");
+    } else {
+      adHocSignAppBundle(stagingAppDir, `Ad-hoc signing standalone ${PRODUCT_NAME}.app`);
+      verifyAppBundleSignature(
+        stagingAppDir,
+        `Verifying standalone ${PRODUCT_NAME}.app signature`,
+      );
+    }
 
     if (outPath) {
       rmSync(outPath, { recursive: true, force: true });
@@ -378,11 +345,12 @@ function main() {
           rmSync(staleDistApp, { recursive: true, force: true });
         }
       }
-      runOrThrow(
-        "codesign",
-        ["--verify", "--deep", "--strict", installPath],
-        `Verifying installed bundle signature (${installPath})`,
-      );
+      if (!noSign) {
+        verifyAppBundleSignature(
+          installPath,
+          `Verifying installed bundle signature (${installPath})`,
+        );
+      }
       console.log(`[package-mac] Installed standalone bundle -> ${installPath}`);
     }
   } catch (err) {

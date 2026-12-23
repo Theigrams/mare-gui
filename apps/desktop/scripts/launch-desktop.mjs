@@ -1,4 +1,4 @@
-import { spawn, spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import {
   copyFileSync,
   existsSync,
@@ -12,10 +12,17 @@ import {
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  adHocSignAppBundle,
+  BUNDLE_ID,
+  copyAppBundle,
+  FINDER_CWD_FALLBACK_SNIPPET,
+  ICON_ICNS_NAME,
+  patchInfoPlist,
+  PRODUCT_NAME,
+  resolveSourceElectronApp,
+} from "./mac-bundle-utils.mjs";
 
-const PRODUCT_NAME = "Mare";
-const BUNDLE_ID = "local.mare.gui";
-const ICON_FILE_NAME = "icon.icns";
 const LAUNCHER_SCHEMA_VERSION = 2;
 
 const require = createRequire(import.meta.url);
@@ -23,23 +30,7 @@ const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const desktopRoot = path.resolve(scriptDir, "..");
 const distDir = path.join(desktopRoot, "dist");
 const mainEntry = path.join(distDir, "main.mjs");
-const iconIcnsPath = path.join(desktopRoot, "assets", ICON_FILE_NAME);
-
-function runOrThrow(cmd, args, label) {
-  const result = spawnSync(cmd, args, {
-    stdio: ["ignore", "pipe", "pipe"],
-    encoding: "utf8",
-  });
-  if (result.error) {
-    throw new Error(`${label} failed to spawn ${cmd}: ${result.error.message}`);
-  }
-  if (result.status !== 0) {
-    const details = (result.stderr || result.stdout || "").trim();
-    throw new Error(
-      `${label} failed (${cmd} exited ${result.status})${details ? `: ${details}` : ""}`,
-    );
-  }
-}
+const iconIcnsPath = path.join(desktopRoot, "assets", ICON_ICNS_NAME);
 
 function readStamp(stampPath) {
   try {
@@ -104,6 +95,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+const home = homedir();
 const candidates = [
   path.resolve(here, "../../../../main.mjs"),
   ${JSON.stringify(mainEntry)},
@@ -116,60 +108,12 @@ if (!targetMain) {
   );
 }
 
-// Finder / Spotlight / Dock launches start with cwd === "/". Fall back cleanly to
-// the user's home directory when no explicit MARE_CWD or INIT_CWD was provided.
-if (!process.env.MARE_CWD && !process.env.INIT_CWD) {
-  const cwd = process.cwd();
-  if (path.parse(cwd).root === cwd) {
-    const home = homedir();
-    try {
-      if (statSync(home).isDirectory()) {
-        process.env.MARE_CWD = home;
-      }
-    } catch {
-      // ignore
-    }
-  }
-}
+${FINDER_CWD_FALLBACK_SNIPPET}
 
 await import(pathToFileURL(targetMain).href);
 `;
 
   writeFileSync(path.join(appBootDir, "boot.mjs"), bootSource, "utf8");
-}
-
-function copyAppBundle(srcApp, destApp) {
-  // Prefer APFS copy-on-write clone (-Rc); fall back to standard -R on non-APFS volumes.
-  const clone = spawnSync("cp", ["-Rc", srcApp, destApp], {
-    stdio: ["ignore", "pipe", "pipe"],
-    encoding: "utf8",
-  });
-  if (!clone.error && clone.status === 0) {
-    return;
-  }
-  rmSync(destApp, { recursive: true, force: true });
-  runOrThrow("cp", ["-R", srcApp, destApp], "Copying Electron.app bundle");
-}
-
-function patchInfoPlist(plistPath, desktopVersion, hasIcon) {
-  const entries = [
-    ["CFBundleName", PRODUCT_NAME],
-    ["CFBundleDisplayName", PRODUCT_NAME],
-    ["CFBundleExecutable", PRODUCT_NAME],
-    ["CFBundleIdentifier", BUNDLE_ID],
-    ["CFBundleShortVersionString", desktopVersion],
-    ["CFBundleVersion", desktopVersion],
-  ];
-  if (hasIcon) {
-    entries.push(["CFBundleIconFile", ICON_FILE_NAME]);
-  }
-  for (const [key, value] of entries) {
-    runOrThrow(
-      "plutil",
-      ["-replace", key, "-string", value, plistPath],
-      `Patching Info.plist (${key})`,
-    );
-  }
 }
 
 function ensureBrandedMacApp(electronBin, electronVersion, desktopVersion) {
@@ -192,18 +136,14 @@ function ensureBrandedMacApp(electronBin, electronVersion, desktopVersion) {
     return brandedExec;
   }
 
-  // electronBin is .../Electron.app/Contents/MacOS/Electron
-  const sourceAppDir = path.resolve(electronBin, "..", "..", "..");
-  if (!sourceAppDir.endsWith(".app") || !existsSync(sourceAppDir)) {
-    throw new Error(`Could not locate Electron.app from binary path: ${electronBin}`);
-  }
+  const sourceAppDir = resolveSourceElectronApp(electronBin);
 
   mkdirSync(distDir, { recursive: true });
   const stagingAppDir = path.join(distDir, `.${PRODUCT_NAME}.app.tmp-${process.pid}`);
   rmSync(stagingAppDir, { recursive: true, force: true });
 
   try {
-    copyAppBundle(sourceAppDir, stagingAppDir);
+    copyAppBundle(sourceAppDir, stagingAppDir, "Copying Electron.app bundle");
 
     const oldExec = path.join(stagingAppDir, "Contents", "MacOS", "Electron");
     const newExec = path.join(stagingAppDir, "Contents", "MacOS", PRODUCT_NAME);
@@ -215,12 +155,15 @@ function ensureBrandedMacApp(electronBin, electronVersion, desktopVersion) {
     const resourcesDir = path.join(stagingAppDir, "Contents", "Resources");
     const hasIcon = existsSync(iconIcnsPath);
     if (hasIcon) {
-      copyFileSync(iconIcnsPath, path.join(resourcesDir, ICON_FILE_NAME));
+      copyFileSync(iconIcnsPath, path.join(resourcesDir, ICON_ICNS_NAME));
       rmSync(path.join(resourcesDir, "electron.icns"), { force: true });
     }
 
     const plistPath = path.join(stagingAppDir, "Contents", "Info.plist");
-    patchInfoPlist(plistPath, desktopVersion, hasIcon);
+    patchInfoPlist(plistPath, desktopVersion, {
+      removeAsarIntegrity: false,
+      iconFileName: hasIcon ? ICON_ICNS_NAME : null,
+    });
 
     writeStandaloneAppBoot(resourcesDir, desktopVersion);
 
@@ -231,11 +174,7 @@ function ensureBrandedMacApp(electronBin, electronVersion, desktopVersion) {
     );
 
     // Ad-hoc re-sign after modifying executable name, icon, Info.plist, standalone boot app, and stamp.
-    runOrThrow(
-      "codesign",
-      ["--force", "--deep", "--sign", "-", stagingAppDir],
-      "Ad-hoc signing Mare.app",
-    );
+    adHocSignAppBundle(stagingAppDir);
 
     rmSync(brandedAppDir, { recursive: true, force: true });
     renameSync(stagingAppDir, brandedAppDir);
