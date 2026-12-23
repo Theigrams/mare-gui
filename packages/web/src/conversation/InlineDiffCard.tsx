@@ -158,7 +158,7 @@ export function applyWordDiffSegmentsToHighlightedHtml(
 
 function renderDiffLineContent(line: DiffLine, highlightedHtml?: string) {
   const highlightClass =
-    line.kind === "add" ? "epitaxy-diff-word-add" : "epitaxy-diff-word-del";
+    line.kind === "add" ? "mare-diff-word-add" : "mare-diff-word-del";
 
   if (highlightedHtml !== undefined) {
     const finalHtml =
@@ -328,7 +328,7 @@ export const InlineDiffCard = memo(function InlineDiffCard({
 
   return (
     <div className="mare-diff-card mt-2" data-cds="FileDiff">
-      {/* Header bar — compact 32px matching Claude 3P FileDiff */}
+      {/* Header bar — compact 32px inline diff header */}
       <div className="flex h-8 items-center justify-between gap-2 border-b border-[var(--cds-border,rgba(11,11,11,0.1))] bg-[var(--cds-surface-2,#ffffff)] px-2.5">
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
           <button
@@ -413,7 +413,7 @@ export const InlineDiffCard = memo(function InlineDiffCard({
 
       {/* Diff body */}
       {expanded && (
-        <div className="epitaxy-diff">
+        <div className="mare-diff">
           {parsed.hunks.length === 0 ? (
             <div className="flex items-center gap-2 px-3 py-2.5 font-sans text-xs text-[var(--cds-text-muted,var(--text-400,#898781))]">
               <AlertTriangle className="size-3.5 shrink-0 opacity-75" />
@@ -479,7 +479,7 @@ const DiffHunkRows = memo(function DiffHunkRows({
     <>
       {showHeader && (
         <tr>
-          <td colSpan={4} className="epitaxy-diff-hunk">
+          <td colSpan={4} className="mare-diff-hunk">
             {hunkHeader}
           </td>
         </tr>
@@ -487,9 +487,9 @@ const DiffHunkRows = memo(function DiffHunkRows({
       {lines.map((line, idx) => {
         const rowClass =
           line.kind === "add"
-            ? "epitaxy-diff-row-add"
+            ? "mare-diff-row-add"
             : line.kind === "del"
-              ? "epitaxy-diff-row-del"
+              ? "mare-diff-row-del"
               : "";
         const gutterColor =
           line.kind === "add"

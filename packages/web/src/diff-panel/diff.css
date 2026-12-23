@@ -1,9 +1,9 @@
-/* Claude Desktop 2.0 / Claude 3P `.epitaxy-diff` & Workspace Changes Panel Styling */
+/* Flat `.mare-diff` & Workspace Changes Panel Styling */
 
 :root,
 [data-theme="light"],
 [data-mode="light"] {
-  /* Git semantic colors (Claude 3P CDS Light) */
+  /* Git semantic colors (CDS Light) */
   --diff-git-added: var(--cds-text-git-added, #1e9e3c);
   --diff-git-removed: var(--cds-text-git-removed, #cd2054);
   --diff-git-modified: var(--cds-text-git-modified, #98801f);
@@ -42,7 +42,7 @@
 
 [data-theme="dark"],
 [data-mode="dark"] {
-  /* Git semantic colors (Claude 3P CDS Dark) */
+  /* Git semantic colors (CDS Dark) */
   --diff-git-added: var(--cds-text-git-added, #32d74b);
   --diff-git-removed: var(--cds-text-git-removed, #ff2c56);
   --diff-git-modified: var(--cds-text-git-modified, #ffd014);
@@ -80,7 +80,7 @@
 }
 
 /* Root Workspace Changes Panel (Surface 1 base so Surface 2 diff cards elevate cleanly) */
-.epitaxy-changes-panel {
+.mare-changes-panel {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -89,7 +89,6 @@
   color: var(--diff-text-primary);
   font-family: var(
     --cds-font-sans,
-    "anthropic-sans",
     ui-sans-serif,
     -apple-system,
     BlinkMacSystemFont,
@@ -97,20 +96,20 @@
   );
 }
 
-.epitaxy-hairline-b {
+.mare-hairline-b {
   border-bottom: 0.5px solid var(--diff-border);
 }
 
-.epitaxy-hairline-t {
+.mare-hairline-t {
   border-top: 0.5px solid var(--diff-border);
 }
 
-.epitaxy-hairline-r {
+.mare-hairline-r {
   border-right: 0.5px solid var(--diff-border);
 }
 
 /* Single-Row 44px Header aligned seamlessly with TitleBar & Sidebar top chrome */
-.epitaxy-changes-header {
+.mare-changes-header {
   height: var(--df-titlebar-h, 44px);
   min-height: var(--df-titlebar-h, 44px);
   flex-shrink: 0;
@@ -124,7 +123,7 @@
 }
 
 /* CDS 2.0 Segmented Pill Switcher for Unified / Split */
-.epitaxy-segmented-track {
+.mare-segmented-track {
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -133,7 +132,7 @@
   background-color: var(--diff-segmented-track);
 }
 
-.epitaxy-segmented-tab {
+.mare-segmented-tab {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -147,18 +146,18 @@
   transition: background-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
 }
 
-.epitaxy-segmented-tab:hover {
+.mare-segmented-tab:hover {
   color: var(--diff-text-primary);
 }
 
-.epitaxy-segmented-tab[data-active="true"] {
+.mare-segmented-tab[data-active="true"] {
   background-color: var(--diff-segmented-thumb);
   color: var(--diff-text-primary);
   box-shadow: var(--diff-segmented-thumb-shadow);
 }
 
 /* Slim 28px underline filter tabs (no boxed pill container) */
-.epitaxy-filter-strip {
+.mare-filter-strip {
   height: 28px;
   flex-shrink: 0;
   display: flex;
@@ -169,7 +168,7 @@
   border-bottom: 0.5px solid var(--diff-border);
 }
 
-.epitaxy-filter-tab {
+.mare-filter-tab {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -184,16 +183,16 @@
   transition: color 120ms ease;
 }
 
-.epitaxy-filter-tab:hover {
+.mare-filter-tab:hover {
   color: var(--diff-text-primary);
 }
 
-.epitaxy-filter-tab[data-active="true"] {
+.mare-filter-tab[data-active="true"] {
   color: var(--diff-text-primary);
   font-weight: 500;
 }
 
-.epitaxy-filter-tab[data-active="true"]::after {
+.mare-filter-tab[data-active="true"]::after {
   content: "";
   position: absolute;
   left: 0;
@@ -204,13 +203,13 @@
   background: var(--diff-text-primary);
 }
 
-.epitaxy-changes-scroll {
+.mare-changes-scroll {
   scrollbar-width: thin;
   scrollbar-color: var(--diff-border) transparent;
 }
 
 /* Quiet 24x24 ghost icon buttons */
-.epitaxy-icon-btn {
+.mare-icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -224,23 +223,23 @@
   transition: background-color 120ms ease, color 120ms ease;
 }
 
-.epitaxy-icon-btn:hover:not(:disabled) {
+.mare-icon-btn:hover:not(:disabled) {
   background: var(--diff-ghost-hover);
   color: var(--diff-text-primary);
 }
 
-.epitaxy-icon-btn:disabled {
+.mare-icon-btn:disabled {
   opacity: 0.45;
   cursor: default;
 }
 
-.epitaxy-icon-btn-sm {
+.mare-icon-btn-sm {
   width: 22px;
   height: 22px;
 }
 
 /* Compact inline text/icon action pills for Ask & 2-step Discard */
-.epitaxy-action-pill {
+.mare-action-pill {
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -259,22 +258,22 @@
   transition: background-color 120ms ease, color 120ms ease;
 }
 
-.epitaxy-action-pill:hover:not(:disabled) {
+.mare-action-pill:hover:not(:disabled) {
   background: var(--diff-ghost-hover);
   color: var(--diff-text-primary);
 }
 
-.epitaxy-action-pill:disabled {
+.mare-action-pill:disabled {
   opacity: 0.45;
   cursor: default;
 }
 
-.epitaxy-action-pill-danger:hover:not(:disabled) {
+.mare-action-pill-danger:hover:not(:disabled) {
   background: color-mix(in srgb, var(--diff-git-removed) 14%, transparent);
   color: var(--diff-git-removed);
 }
 
-.epitaxy-confirm-danger {
+.mare-confirm-danger {
   display: inline-flex;
   align-items: center;
   height: 20px;
@@ -292,17 +291,17 @@
   transition: opacity 120ms ease;
 }
 
-.epitaxy-confirm-danger:hover:not(:disabled) {
+.mare-confirm-danger:hover:not(:disabled) {
   opacity: 0.9;
 }
 
-.epitaxy-confirm-danger:disabled {
+.mare-confirm-danger:disabled {
   opacity: 0.5;
   cursor: default;
 }
 
 /* CDS 2.0 2.5s Copy Checkmark Decay */
-@keyframes epitaxy-saved-check-decay {
+@keyframes mare-saved-check-decay {
   0%,
   75% {
     opacity: 1;
@@ -314,24 +313,24 @@
   }
 }
 
-.epitaxy-saved-check {
-  animation: epitaxy-saved-check-decay 2500ms ease-out forwards;
+.mare-saved-check {
+  animation: mare-saved-check-decay 2500ms ease-out forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .epitaxy-saved-check {
+  .mare-saved-check {
     animation: none;
   }
 }
 
 /* Skeleton placeholder sizing (uses global CDS 2.0 .cds-skeleton when present) */
-.epitaxy-skel-row {
+.mare-skel-row {
   border-radius: 5px;
   background-color: var(--diff-ghost-hover);
 }
 
 /* Compact 28px File Tree Rows */
-.epitaxy-file-row {
+.mare-file-row {
   display: flex;
   width: 100%;
   min-width: 0;
@@ -351,21 +350,20 @@
   transition: background-color 100ms ease, color 100ms ease;
 }
 
-.epitaxy-file-row:hover {
+.mare-file-row:hover {
   background: var(--diff-ghost-hover);
   color: var(--diff-text-primary);
 }
 
-.epitaxy-file-row[data-selected="true"] {
+.mare-file-row[data-selected="true"] {
   background: var(--diff-ghost-selected);
   color: var(--diff-text-primary);
 }
 
 /* Subtle Git status glyphs */
-.epitaxy-status-badge {
+.mare-status-badge {
   font-family: var(
     --cds-font-mono,
-    "anthropic-mono",
     "SF Mono",
     ui-monospace,
     Menlo,
@@ -380,26 +378,26 @@
   flex-shrink: 0;
 }
 
-.epitaxy-status-badge[data-status="added"],
-.epitaxy-status-badge[data-status="untracked"] {
+.mare-status-badge[data-status="added"],
+.mare-status-badge[data-status="untracked"] {
   color: var(--diff-git-added);
 }
-.epitaxy-status-badge[data-status="deleted"] {
+.mare-status-badge[data-status="deleted"] {
   color: var(--diff-git-removed);
 }
-.epitaxy-status-badge[data-status="modified"] {
+.mare-status-badge[data-status="modified"] {
   color: var(--diff-git-modified);
 }
-.epitaxy-status-badge[data-status="renamed"],
-.epitaxy-status-badge[data-status="copied"] {
+.mare-status-badge[data-status="renamed"],
+.mare-status-badge[data-status="copied"] {
   color: var(--diff-git-renamed);
 }
-.epitaxy-status-badge[data-status="conflicted"] {
+.mare-status-badge[data-status="conflicted"] {
   color: var(--diff-git-conflicting);
 }
 
 /* Elevated Surface 2 Diff Card Frame (CDS dual-ring: Light outer 1px / Dark inner 1px highlight) */
-.epitaxy-card-outline {
+.mare-card-outline {
   border-radius: 8px;
   overflow: clip;
   box-shadow:
@@ -408,11 +406,10 @@
   background: var(--diff-surface-2);
 }
 
-/* Core Flat `.epitaxy-diff` Surface */
-.epitaxy-diff {
+/* Core Flat `.mare-diff` Surface */
+.mare-diff {
   --diffs-font-family: var(
     --cds-font-mono,
-    "anthropic-mono",
     "SF Mono",
     ui-monospace,
     Menlo,
@@ -421,7 +418,6 @@
   );
   --diffs-header-font-family: var(
     --cds-font-sans,
-    "anthropic-sans",
     ui-sans-serif,
     -apple-system,
     BlinkMacSystemFont,
@@ -445,12 +441,12 @@
   overflow-x: auto;
 }
 
-.epitaxy-diff ::selection {
+.mare-diff ::selection {
   background-color: var(--diffs-selection-bg);
 }
 
 /* Quiet 28px Hunk Separator Pill with Right-Aligned Ask & Discard Hunk Actions */
-.epitaxy-hunk-header {
+.mare-hunk-header {
   min-height: 28px;
   display: flex;
   align-items: center;
@@ -467,11 +463,11 @@
   transition: color 120ms ease;
 }
 
-.epitaxy-hunk-header:hover {
+.mare-hunk-header:hover {
   color: var(--diff-text-secondary);
 }
 
-.epitaxy-hunk-actions {
+.mare-hunk-actions {
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -481,43 +477,43 @@
   transition: opacity 120ms ease;
 }
 
-.epitaxy-hunk-header:hover .epitaxy-hunk-actions,
-.epitaxy-hunk-header:focus-within .epitaxy-hunk-actions,
-.epitaxy-hunk-actions[data-confirming="true"] {
+.mare-hunk-header:hover .mare-hunk-actions,
+.mare-hunk-header:focus-within .mare-hunk-actions,
+.mare-hunk-actions[data-confirming="true"] {
   opacity: 1;
   pointer-events: auto;
 }
 
 /* Unified & Split Diff Tables */
-.epitaxy-diff-table {
+.mare-diff-table {
   width: 100%;
   border-collapse: collapse;
   table-layout: auto;
 }
 
-.epitaxy-diff-table.epitaxy-diff-split {
+.mare-diff-table.mare-diff-split {
   table-layout: fixed;
 }
 
-.epitaxy-diff-row {
+.mare-diff-row {
   background-color: transparent;
 }
 
-.epitaxy-diff-row[data-kind="add"] {
+.mare-diff-row[data-kind="add"] {
   background-color: var(--diffs-add-row-bg);
 }
 
-.epitaxy-diff-row[data-kind="del"] {
+.mare-diff-row[data-kind="del"] {
   background-color: var(--diffs-del-row-bg);
 }
 
-.epitaxy-diff-row[data-kind="meta"] {
+.mare-diff-row[data-kind="meta"] {
   color: var(--diff-text-muted);
   font-style: italic;
 }
 
 /* Flat, borderless 3ch tabular-nums line gutter (inherits row wash, no loud 2px bar) */
-.epitaxy-gutter-num {
+.mare-gutter-num {
   width: 1%;
   min-width: 3ch;
   padding: 0 6px;
@@ -529,25 +525,25 @@
   white-space: nowrap;
 }
 
-.epitaxy-gutter-num[data-clickable="true"] {
+.mare-gutter-num[data-clickable="true"] {
   cursor: pointer;
 }
 
-.epitaxy-gutter-num[data-clickable="true"]:hover {
+.mare-gutter-num[data-clickable="true"]:hover {
   text-decoration: underline;
 }
 
-.epitaxy-gutter-num[data-kind="add"] {
+.mare-gutter-num[data-kind="add"] {
   color: color-mix(in srgb, var(--diffs-addition-color) 75%, var(--diff-text-muted));
   background-color: var(--diffs-add-row-bg);
 }
 
-.epitaxy-gutter-num[data-kind="del"] {
+.mare-gutter-num[data-kind="del"] {
   color: color-mix(in srgb, var(--diffs-deletion-color) 75%, var(--diff-text-muted));
   background-color: var(--diffs-del-row-bg);
 }
 
-.epitaxy-gutter-sign {
+.mare-gutter-sign {
   width: 2ch;
   min-width: 2ch;
   padding: 0 2px;
@@ -557,22 +553,22 @@
   color: var(--diff-text-muted);
 }
 
-.epitaxy-gutter-sign[data-kind="add"] {
+.mare-gutter-sign[data-kind="add"] {
   color: var(--diffs-addition-color);
 }
 
-.epitaxy-gutter-sign[data-kind="del"] {
+.mare-gutter-sign[data-kind="del"] {
   color: var(--diffs-deletion-color);
 }
 
-.epitaxy-code-cell {
+.mare-code-cell {
   padding: 0 8px 0 4px;
   vertical-align: top;
   white-space: pre;
   overflow-wrap: normal;
 }
 
-.epitaxy-code-cell > code.hljs {
+.mare-code-cell > code.hljs {
   display: inline;
   margin: 0;
   padding: 0;
@@ -585,38 +581,38 @@
   font-variation-settings: normal;
 }
 
-.epitaxy-diff-split .epitaxy-code-cell {
+.mare-diff-split .mare-code-cell {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   word-break: normal;
 }
 
-.epitaxy-split-cell-add {
+.mare-split-cell-add {
   background-color: var(--diffs-add-row-bg);
 }
 
-.epitaxy-split-cell-del {
+.mare-split-cell-del {
   background-color: var(--diffs-del-row-bg);
 }
 
-.epitaxy-split-empty {
+.mare-split-empty {
   background-color: var(--diffs-split-empty-bg);
   user-select: none;
 }
 
-.epitaxy-split-divider {
+.mare-split-divider {
   border-right: 0.5px solid var(--diff-border);
 }
 
 /* Intra-line Word Highlight Marks (preserves inner .hljs-* token colors) */
-.epitaxy-word-add {
+.mare-word-add {
   background-color: var(--diffs-add-word-bg);
   color: inherit;
   border-radius: 2px;
   padding-inline: 0;
 }
 
-.epitaxy-word-del {
+.mare-word-del {
   background-color: var(--diffs-del-word-bg);
   color: inherit;
   border-radius: 2px;
@@ -624,12 +620,12 @@
 }
 
 /* Quiet Git Stat Counters */
-.epitaxy-stat-add {
+.mare-stat-add {
   color: var(--diff-git-added);
   font-variant-numeric: tabular-nums;
 }
 
-.epitaxy-stat-del {
+.mare-stat-del {
   color: var(--diff-git-removed);
   font-variant-numeric: tabular-nums;
 }

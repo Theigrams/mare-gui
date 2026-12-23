@@ -293,13 +293,13 @@ export function DiffPanel({
   const layoutAndRefreshControls = (
     <>
       <div
-        className="epitaxy-segmented-track"
+        className="mare-segmented-track"
         role="group"
         aria-label="Diff layout mode"
       >
         <button
           type="button"
-          className="epitaxy-segmented-tab"
+          className="mare-segmented-tab"
           data-active={viewMode === "unified" ? "true" : "false"}
           onClick={() => setViewMode("unified")}
           title="Unified diff view"
@@ -310,7 +310,7 @@ export function DiffPanel({
         </button>
         <button
           type="button"
-          className="epitaxy-segmented-tab"
+          className="mare-segmented-tab"
           data-active={viewMode === "split" ? "true" : "false"}
           onClick={() => setViewMode("split")}
           title="Side-by-side split diff view"
@@ -323,7 +323,7 @@ export function DiffPanel({
 
       <button
         type="button"
-        className="epitaxy-icon-btn"
+        className="mare-icon-btn"
         onClick={onRefresh}
         disabled={loading}
         title="Refresh workspace changes"
@@ -336,13 +336,13 @@ export function DiffPanel({
 
   return (
     <section
-      className="epitaxy-changes-panel"
+      className="mare-changes-panel"
       aria-label="Workspace Changes"
     >
       {/* Embedded mode: zero top strip when empty/clean or in single-file compact mode */}
       {embedded ? (
         hasChanges && !isSingleFileCompact ? (
-          <div className="epitaxy-hairline-b flex h-[32px] shrink-0 items-center justify-between gap-2 bg-surface-1 px-2.5">
+          <div className="mare-hairline-b flex h-[32px] shrink-0 items-center justify-between gap-2 bg-surface-1 px-2.5">
             <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
               {showFilterStrip && (
                 <div
@@ -362,7 +362,7 @@ export function DiffPanel({
                       type="button"
                       role="tab"
                       aria-selected={filterTab === tab.id}
-                      className="epitaxy-filter-tab"
+                      className="mare-filter-tab"
                       data-active={filterTab === tab.id ? "true" : "false"}
                       onClick={() => setFilterTab(tab.id)}
                     >
@@ -395,10 +395,10 @@ export function DiffPanel({
                   </button>
                 )}
                 <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px]">
-                  <span className="epitaxy-stat-add">
+                  <span className="mare-stat-add">
                     +{snapshot!.totalAdditions}
                   </span>
-                  <span className="epitaxy-stat-del">
+                  <span className="mare-stat-del">
                     -{snapshot!.totalDeletions}
                   </span>
                 </span>
@@ -411,7 +411,7 @@ export function DiffPanel({
           </div>
         ) : null
       ) : (
-        <header className="epitaxy-changes-header cds-drag-region">
+        <header className="mare-changes-header cds-drag-region">
           <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
             <span
               className="shrink-0 text-[13px] font-medium tracking-[-0.01em]"
@@ -428,10 +428,10 @@ export function DiffPanel({
             {hasChanges && (
               <>
                 <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px]">
-                  <span className="epitaxy-stat-add">
+                  <span className="mare-stat-add">
                     +{snapshot!.totalAdditions}
                   </span>
-                  <span className="epitaxy-stat-del">
+                  <span className="mare-stat-del">
                     -{snapshot!.totalDeletions}
                   </span>
                 </span>
@@ -465,7 +465,7 @@ export function DiffPanel({
             {onClose && (
               <button
                 type="button"
-                className="epitaxy-icon-btn"
+                className="mare-icon-btn"
                 onClick={onClose}
                 title="Close changes panel"
                 aria-label="Close changes panel"
@@ -487,7 +487,7 @@ export function DiffPanel({
           {SNAPSHOT_SKELETON_WIDTHS.map((width, idx) => (
             <div
               key={idx}
-              className="cds-skeleton epitaxy-skel-row h-6"
+              className="cds-skeleton mare-skel-row h-6"
               data-motion="wave"
               style={
                 {
@@ -552,7 +552,7 @@ export function DiffPanel({
             type="button"
             onClick={onRefresh}
             disabled={loading}
-            className="epitaxy-action-pill mt-1"
+            className="mare-action-pill mt-1"
           >
             <RefreshCw
               className={`h-3 w-3 ${loading ? "animate-spin" : ""}`}
@@ -582,7 +582,7 @@ export function DiffPanel({
             type="button"
             onClick={onRefresh}
             disabled={loading}
-            className="epitaxy-action-pill mt-1"
+            className="mare-action-pill mt-1"
             aria-label="Refresh workspace changes"
           >
             <RefreshCw
@@ -596,7 +596,7 @@ export function DiffPanel({
           {/* Slim 28px Underline Filter Strip (standalone mode only; embedded mode places tabs in sub-bar) */}
           {!embedded && showFilterStrip && (
             <div
-              className="epitaxy-filter-strip"
+              className="mare-filter-strip"
               role="tablist"
               aria-label="Filter changed files"
             >
@@ -613,7 +613,7 @@ export function DiffPanel({
                     type="button"
                     role="tab"
                     aria-selected={filterTab === tab.id}
-                    className="epitaxy-filter-tab"
+                    className="mare-filter-tab"
                     data-active={filterTab === tab.id ? "true" : "false"}
                     onClick={() => setFilterTab(tab.id)}
                   >
@@ -630,7 +630,7 @@ export function DiffPanel({
           {/* Snapshot Truncation Warning */}
           {snapshot.truncated && (
             <div
-              className="epitaxy-hairline-b flex shrink-0 items-center gap-1.5 px-2.5 py-1 text-[11px]"
+              className="mare-hairline-b flex shrink-0 items-center gap-1.5 px-2.5 py-1 text-[11px]"
               style={{
                 background:
                   "color-mix(in srgb, var(--diff-git-modified) 10%, transparent)",
@@ -647,7 +647,7 @@ export function DiffPanel({
 
           {/* Collapsible Compact 28px File List (hidden when only 1 file to eliminate duplicate header chrome) */}
           {showFileListDrawer && (
-            <div className="epitaxy-hairline-b epitaxy-changes-scroll max-h-48 shrink-0 overflow-y-auto p-1.5">
+            <div className="mare-hairline-b mare-changes-scroll max-h-48 shrink-0 overflow-y-auto p-1.5">
               <div className="flex flex-col gap-0.5" role="listbox">
                 {filteredFiles.map((file) => {
                   const key = fileEntryKey(file);
@@ -668,7 +668,7 @@ export function DiffPanel({
                       type="button"
                       role="option"
                       aria-selected={isSelected}
-                      className="epitaxy-file-row"
+                      className="mare-file-row"
                       data-selected={isSelected ? "true" : "false"}
                       onClick={() => {
                         if (isSelected) {
@@ -706,13 +706,13 @@ export function DiffPanel({
                         (file.additions > 0 || file.deletions > 0) && (
                           <span className="shrink-0 font-mono text-[11px]">
                             {file.additions > 0 && (
-                              <span className="epitaxy-stat-add">
+                              <span className="mare-stat-add">
                                 +{file.additions}
                               </span>
                             )}
                             {file.additions > 0 && file.deletions > 0 && " "}
                             {file.deletions > 0 && (
-                              <span className="epitaxy-stat-del">
+                              <span className="mare-stat-del">
                                 -{file.deletions}
                               </span>
                             )}
@@ -720,7 +720,7 @@ export function DiffPanel({
                         )}
 
                       <span
-                        className="epitaxy-status-badge"
+                        className="mare-status-badge"
                         data-status={file.status}
                         title={`${file.status} (${file.section})`}
                       >
@@ -734,7 +734,7 @@ export function DiffPanel({
           )}
 
           {/* Selected File Diff Viewer */}
-          <div className="epitaxy-changes-scroll min-h-0 flex-1 overflow-auto p-2">
+          <div className="mare-changes-scroll min-h-0 flex-1 overflow-auto p-2">
             {selectedFile ? (
               <FileDiffView
                 file={selectedFile}

@@ -80,7 +80,7 @@ function optionAnswerValue(opt: { label: string; value?: unknown }): string {
 }
 
 /* -------------------------------------------------------------------------- */
-/* 1. ui.questions — Exact Claude 3P AskUserQuestion Card                     */
+/* 1. ui.questions — AskUserQuestion Card                                     */
 /* -------------------------------------------------------------------------- */
 
 function AskUserQuestionsView({
@@ -384,7 +384,7 @@ function AskUserQuestionsView({
       )}
 
       {qPreview && (
-        <pre className="epitaxy-card-outline mx-4 mb-1.5 max-h-32 overflow-auto rounded-[6px] bg-[var(--cds-surface-0)] px-3 py-2 font-mono text-[11.5px] text-[var(--cds-text-secondary)]">
+        <pre className="mare-card-outline mx-4 mb-1.5 max-h-32 overflow-auto rounded-[6px] bg-[var(--cds-surface-0)] px-3 py-2 font-mono text-[11.5px] text-[var(--cds-text-secondary)]">
           {qPreview}
         </pre>
       )}
@@ -1059,7 +1059,7 @@ function ConfirmInteractionView({
       data-cds="AskUserQuestion"
       role="region"
       aria-label="Confirmation required"
-      className="epitaxy-approval-card flex flex-col gap-[10px] p-[12px]"
+      className="mare-approval-card flex flex-col gap-[10px] p-[12px]"
     >
       <p className="text-[13px] leading-[18px] font-medium text-[var(--cds-text-primary)]">
         {interaction.prompt}
@@ -1155,7 +1155,7 @@ function InputInteractionView({
       data-cds="AskUserQuestion"
       role="region"
       aria-label={interaction.title || "Input requested"}
-      className="epitaxy-approval-card flex flex-col gap-[10px] p-[12px]"
+      className="mare-approval-card flex flex-col gap-[10px] p-[12px]"
     >
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-[13px] font-semibold text-[var(--cds-text-primary)]">
@@ -1311,7 +1311,7 @@ function EditorInteractionView({
       data-cds="AskUserQuestion"
       role="region"
       aria-label={interaction.title || "Editor requested"}
-      className="epitaxy-approval-card flex flex-col gap-[10px] p-[12px]"
+      className="mare-approval-card flex flex-col gap-[10px] p-[12px]"
     >
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-[13px] font-semibold text-[var(--cds-text-primary)]">

@@ -168,9 +168,9 @@ function formatByteSize(bytes?: number): string | null {
 function renderLineContent(line: DiffLine, highlightedHtml?: string) {
   const markClass =
     line.kind === "add"
-      ? "epitaxy-word-add"
+      ? "mare-word-add"
       : line.kind === "del"
-        ? "epitaxy-word-del"
+        ? "mare-word-del"
         : "";
 
   if (highlightedHtml !== undefined) {
@@ -233,7 +233,7 @@ function HunkHeaderBar({
   const rangeLabel = `@@ -${hunk.oldStart},${hunk.oldCount} +${hunk.newStart},${hunk.newCount} @@`;
   const actionLabel = staged ? "Unstage" : "Discard";
   return (
-    <div className="epitaxy-hunk-header group/hunk">
+    <div className="mare-hunk-header group/hunk">
       <div className="flex min-w-0 items-center gap-1.5">
         <Rows3 className="h-3 w-3 shrink-0 opacity-65" />
         <div className="flex min-w-0 items-center gap-2 truncate">
@@ -246,12 +246,12 @@ function HunkHeaderBar({
 
       {/* Hidden at rest; revealed on hunk hover, keyboard focus, or active 2-step confirm */}
       <div
-        className="epitaxy-hunk-actions"
+        className="mare-hunk-actions"
         data-confirming={isConfirmingDiscard ? "true" : undefined}
       >
         <button
           type="button"
-          className="epitaxy-action-pill"
+          className="mare-action-pill"
           onClick={() =>
             dispatchInsertComposerText(buildAskDiffText(displayPath, hunk))
           }
@@ -267,7 +267,7 @@ function HunkHeaderBar({
             <span className="inline-flex items-center gap-1">
               <button
                 type="button"
-                className="epitaxy-confirm-danger"
+                className="mare-confirm-danger"
                 onClick={onConfirmDiscard}
                 disabled={isDiscarding}
               >
@@ -279,7 +279,7 @@ function HunkHeaderBar({
               </button>
               <button
                 type="button"
-                className="epitaxy-action-pill"
+                className="mare-action-pill"
                 onClick={onCancelDiscard}
                 disabled={isDiscarding}
               >
@@ -289,7 +289,7 @@ function HunkHeaderBar({
           ) : (
             <button
               type="button"
-              className="epitaxy-action-pill epitaxy-action-pill-danger"
+              className="mare-action-pill mare-action-pill-danger"
               onClick={onStartDiscard}
               disabled={isDiscarding}
               title={staged ? "Unstage this hunk" : "Discard this hunk"}
@@ -348,7 +348,7 @@ function UnifiedHunkView({
         onCancelDiscard={onCancelDiscard}
         onConfirmDiscard={onConfirmDiscard}
       />
-      <table className="epitaxy-diff-table">
+      <table className="mare-diff-table">
         <tbody>
           {hunk.lines.map((line, idx) => {
             const sign =
@@ -374,11 +374,11 @@ function UnifiedHunkView({
             return (
               <tr
                 key={idx}
-                className="epitaxy-diff-row"
+                className="mare-diff-row"
                 data-kind={line.kind}
               >
                 <td
-                  className="epitaxy-gutter-num"
+                  className="mare-gutter-num"
                   data-kind={line.kind}
                   data-clickable={clickable ? "true" : undefined}
                   onClick={
@@ -390,7 +390,7 @@ function UnifiedHunkView({
                   {line.oldLineNumber ?? ""}
                 </td>
                 <td
-                  className="epitaxy-gutter-num"
+                  className="mare-gutter-num"
                   data-kind={line.kind}
                   data-clickable={clickable ? "true" : undefined}
                   onClick={
@@ -401,10 +401,10 @@ function UnifiedHunkView({
                 >
                   {line.newLineNumber ?? ""}
                 </td>
-                <td className="epitaxy-gutter-sign" data-kind={line.kind}>
+                <td className="mare-gutter-sign" data-kind={line.kind}>
                   {sign}
                 </td>
-                <td className="epitaxy-code-cell">
+                <td className="mare-code-cell">
                   {renderLineContent(line, lineHtml)}
                 </td>
               </tr>
@@ -458,7 +458,7 @@ function SplitHunkView({
         onCancelDiscard={onCancelDiscard}
         onConfirmDiscard={onConfirmDiscard}
       />
-      <table className="epitaxy-diff-table epitaxy-diff-split">
+      <table className="mare-diff-table mare-diff-split">
         <colgroup>
           <col style={{ width: "40px" }} />
           <col style={{ width: "18px" }} />
@@ -475,15 +475,15 @@ function SplitHunkView({
             const rightKind = right?.kind ?? "empty";
             const leftCellClass =
               leftKind === "del"
-                ? "epitaxy-split-cell-del"
+                ? "mare-split-cell-del"
                 : leftKind === "empty"
-                  ? "epitaxy-split-empty"
+                  ? "mare-split-empty"
                   : "";
             const rightCellClass =
               rightKind === "add"
-                ? "epitaxy-split-cell-add"
+                ? "mare-split-cell-add"
                 : rightKind === "empty"
-                  ? "epitaxy-split-empty"
+                  ? "mare-split-empty"
                   : "";
             const leftHtml =
               left && left.kind !== "meta"
@@ -495,10 +495,10 @@ function SplitHunkView({
                 : undefined;
 
             return (
-              <tr key={idx} className="epitaxy-diff-row">
+              <tr key={idx} className="mare-diff-row">
                 {/* Left (Old) side */}
                 <td
-                  className={`epitaxy-gutter-num ${leftKind === "empty" ? "epitaxy-split-empty" : ""}`}
+                  className={`mare-gutter-num ${leftKind === "empty" ? "mare-split-empty" : ""}`}
                   data-kind={left?.kind}
                   data-clickable={
                     onOpenFile && left?.oldLineNumber ? "true" : undefined
@@ -512,20 +512,20 @@ function SplitHunkView({
                   {left?.oldLineNumber ?? ""}
                 </td>
                 <td
-                  className={`epitaxy-gutter-sign ${leftCellClass}`}
+                  className={`mare-gutter-sign ${leftCellClass}`}
                   data-kind={left?.kind}
                 >
                   {left?.kind === "del" ? "-" : left ? " " : ""}
                 </td>
                 <td
-                  className={`epitaxy-code-cell epitaxy-split-divider ${leftCellClass}`}
+                  className={`mare-code-cell mare-split-divider ${leftCellClass}`}
                 >
                   {left ? renderLineContent(left, leftHtml) : ""}
                 </td>
 
                 {/* Right (New) side */}
                 <td
-                  className={`epitaxy-gutter-num ${rightKind === "empty" ? "epitaxy-split-empty" : ""}`}
+                  className={`mare-gutter-num ${rightKind === "empty" ? "mare-split-empty" : ""}`}
                   data-kind={right?.kind}
                   data-clickable={
                     onOpenFile && right?.newLineNumber ? "true" : undefined
@@ -539,12 +539,12 @@ function SplitHunkView({
                   {right?.newLineNumber ?? ""}
                 </td>
                 <td
-                  className={`epitaxy-gutter-sign ${rightCellClass}`}
+                  className={`mare-gutter-sign ${rightCellClass}`}
                   data-kind={right?.kind}
                 >
                   {right?.kind === "add" ? "+" : right ? " " : ""}
                 </td>
-                <td className={`epitaxy-code-cell ${rightCellClass}`}>
+                <td className={`mare-code-cell ${rightCellClass}`}>
                   {right ? renderLineContent(right, rightHtml) : ""}
                 </td>
               </tr>
@@ -695,11 +695,11 @@ export function FileDiffView({
   return (
     <div
       data-cds="FileDiff"
-      className="epitaxy-card-outline flex min-w-0 flex-col"
+      className="mare-card-outline flex min-w-0 flex-col"
     >
       {/* Ultra-clean 1-line 32px Diff Card Header (never wraps to 2 rows) */}
       <div
-        className="epitaxy-hairline-b flex h-8 shrink-0 flex-nowrap items-center justify-between gap-2 px-2.5"
+        className="mare-hairline-b flex h-8 shrink-0 flex-nowrap items-center justify-between gap-2 px-2.5"
         style={{ background: "var(--diff-surface-2)" }}
       >
         <div
@@ -711,7 +711,7 @@ export function FileDiffView({
           }
         >
           <span
-            className="epitaxy-status-badge"
+            className="mare-status-badge"
             data-status={file.status}
             title={`${file.status} (${file.section})`}
           >
@@ -779,7 +779,7 @@ export function FileDiffView({
               </span>
               <button
                 type="button"
-                className="epitaxy-confirm-danger"
+                className="mare-confirm-danger"
                 onClick={() => void handleConfirmFileDiscard()}
                 disabled={discardingFile}
               >
@@ -787,7 +787,7 @@ export function FileDiffView({
               </button>
               <button
                 type="button"
-                className="epitaxy-action-pill"
+                className="mare-action-pill"
                 onClick={() => setConfirmingFileDiscard(false)}
                 disabled={discardingFile}
               >
@@ -799,11 +799,11 @@ export function FileDiffView({
               {!isBinary && (additions > 0 || deletions > 0) && (
                 <span className="mr-0.5 font-mono text-[11px]">
                   {additions > 0 && (
-                    <span className="epitaxy-stat-add">+{additions}</span>
+                    <span className="mare-stat-add">+{additions}</span>
                   )}
                   {additions > 0 && deletions > 0 && " "}
                   {deletions > 0 && (
-                    <span className="epitaxy-stat-del">-{deletions}</span>
+                    <span className="mare-stat-del">-{deletions}</span>
                   )}
                 </span>
               )}
@@ -811,7 +811,7 @@ export function FileDiffView({
               {onDiscardFile && (
                 <button
                   type="button"
-                  className="epitaxy-icon-btn epitaxy-icon-btn-sm epitaxy-action-pill-danger"
+                  className="mare-icon-btn mare-icon-btn-sm mare-action-pill-danger"
                   onClick={() => setConfirmingFileDiscard(true)}
                   title={
                     isStaged
@@ -832,7 +832,7 @@ export function FileDiffView({
 
               <DropdownMenu>
                 <DropdownMenuTrigger
-                  className="epitaxy-icon-btn epitaxy-icon-btn-sm"
+                  className="mare-icon-btn mare-icon-btn-sm"
                   title="More actions"
                   aria-label="More file actions"
                 >
@@ -915,7 +915,7 @@ export function FileDiffView({
       {/* Truncated Banner */}
       {isTruncated && !isBinary && (
         <div
-          className="epitaxy-hairline-b flex items-center gap-2 px-2.5 py-1.5 text-[11px]"
+          className="mare-hairline-b flex items-center gap-2 px-2.5 py-1.5 text-[11px]"
           style={{
             background:
               "color-mix(in srgb, var(--diff-git-modified) 10%, transparent)",
@@ -943,7 +943,7 @@ export function FileDiffView({
           {PATCH_SKELETON_WIDTHS.map((width, idx) => (
             <div
               key={idx}
-              className="cds-skeleton epitaxy-skel-row h-4"
+              className="cds-skeleton mare-skel-row h-4"
               data-motion="wave"
               style={
                 {
@@ -989,7 +989,7 @@ export function FileDiffView({
         </div>
       ) : (
         <div
-          className="epitaxy-diff mare-syntax epitaxy-changes-scroll pb-2"
+          className="mare-diff mare-syntax mare-changes-scroll pb-2"
           data-syntax-highlighted={highlightedDiff ? "true" : "false"}
           data-language={diffLanguage || undefined}
         >

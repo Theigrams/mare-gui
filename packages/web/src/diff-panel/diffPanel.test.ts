@@ -229,11 +229,11 @@ describe("diff-panel syntax highlighting", () => {
     const wrapped = applyInlineHighlightsToHtml(
       highlighted,
       spans,
-      "epitaxy-word-add",
+      "mare-word-add",
     );
 
     expect(wrapped).toBe(
-      '<span class="hljs-keyword">const</span> ok = a <mark class="epitaxy-word-add">&lt;=</mark> b &amp;&amp; c <mark class="epitaxy-word-add">&gt;=</mark> d &amp;&amp; s === <span class="hljs-string">&quot;it&#x27;<mark class="epitaxy-word-add">s</mark>&quot;</span>;',
+      '<span class="hljs-keyword">const</span> ok = a <mark class="mare-word-add">&lt;=</mark> b &amp;&amp; c <mark class="mare-word-add">&gt;=</mark> d &amp;&amp; s === <span class="hljs-string">&quot;it&#x27;<mark class="mare-word-add">s</mark>&quot;</span>;',
     );
 
     // Cross-tag changed range closes and reopens <mark> cleanly around <span> boundaries
@@ -245,10 +245,10 @@ describe("diff-panel syntax highlighting", () => {
         { text: "let count", changed: true },
         { text: " = 42;", changed: false },
       ],
-      "epitaxy-word-add",
+      "mare-word-add",
     );
     expect(crossTagWrapped).toBe(
-      '<span class="hljs-keyword"><mark class="epitaxy-word-add">let</mark></span><mark class="epitaxy-word-add"> count</mark> = <span class="hljs-number">42</span>;',
+      '<span class="hljs-keyword"><mark class="mare-word-add">let</mark></span><mark class="mare-word-add"> count</mark> = <span class="hljs-number">42</span>;',
     );
   });
 
@@ -306,8 +306,8 @@ describe("diff-panel syntax highlighting", () => {
     expect(unifiedHtml).toContain("hljs-keyword");
     expect(unifiedHtml).toContain("hljs-comment");
     expect(unifiedHtml).toContain("hljs-string");
-    expect(unifiedHtml).toContain('<mark class="epitaxy-word-del">');
-    expect(unifiedHtml).toContain('<mark class="epitaxy-word-add">');
+    expect(unifiedHtml).toContain('<mark class="mare-word-del">');
+    expect(unifiedHtml).toContain('<mark class="mare-word-add">');
     expect(unifiedHtml).toContain("&lt;=");
     expect(unifiedHtml).toContain("&gt;=");
 
@@ -324,12 +324,12 @@ describe("diff-panel syntax highlighting", () => {
     expect(splitHtml).toContain("mare-syntax");
     expect(splitHtml).toContain('data-syntax-highlighted="true"');
     expect(splitHtml).toContain('data-language="typescript"');
-    expect(splitHtml).toContain("epitaxy-diff-split");
+    expect(splitHtml).toContain("mare-diff-split");
     expect(splitHtml).toContain("hljs-keyword");
     expect(splitHtml).toContain("hljs-comment");
     expect(splitHtml).toContain("hljs-string");
-    expect(splitHtml).toContain('<mark class="epitaxy-word-del">');
-    expect(splitHtml).toContain('<mark class="epitaxy-word-add">');
+    expect(splitHtml).toContain('<mark class="mare-word-del">');
+    expect(splitHtml).toContain('<mark class="mare-word-add">');
   });
 
   it("falls back cleanly to plain text for oversized patches exceeding char or line limits", async () => {

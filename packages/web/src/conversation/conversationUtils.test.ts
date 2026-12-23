@@ -149,7 +149,7 @@ describe("normalizeStreamingMarkdown", () => {
   });
 });
 
-describe("preprocessMathMarkdown (Claude 3P inlineMath parity)", () => {
+describe("preprocessMathMarkdown (code-safe inlineMath)", () => {
   it("converts \\(...\\) inline math, \\[...\\] display math, and ```math / ~~~math fences", () => {
     expect(preprocessMathMarkdown("注意 \\(\\mathbf{J}_{TR}\\) 列")).toBe(
       "注意 $\\mathbf{J}_{TR}$ 列",
@@ -234,10 +234,10 @@ describe("applyWordDiffSegmentsToHighlightedHtml", () => {
         { text: "world", changed: true },
         { text: '";', changed: false },
       ],
-      "epitaxy-diff-word-add",
+      "mare-diff-word-add",
     );
     expect(overlaid).toBe(
-      '<span class="hljs-keyword">const</span> msg = <span class="hljs-string">&quot;hello <span class="epitaxy-diff-word-add">world</span>&quot;</span>;',
+      '<span class="hljs-keyword">const</span> msg = <span class="hljs-string">&quot;hello <span class="mare-diff-word-add">world</span>&quot;</span>;',
     );
   });
 });
@@ -272,9 +272,9 @@ describe("parseFileReference", () => {
     expect(parseFileReference("mare-gui/")).toBeNull();
     expect(parseFileReference("events.subscribe")).toBeNull();
     expect(parseFileReference("snapshot.seq")).toBeNull();
-    expect(parseFileReference("npx @deepseek-ai/dsh web")).toBeNull();
+    expect(parseFileReference("npx @example/demo-cli web")).toBeNull();
     expect(parseFileReference("https://example.com/a.md")).toBeNull();
-    expect(parseFileReference("dsh")).toBeNull();
+    expect(parseFileReference("demo-cli")).toBeNull();
     expect(parseFileReference("node_modules")).toBeNull();
     expect(
       parseFileReference("package.json", { requirePathOrLine: true }),
@@ -993,18 +993,18 @@ describe("resolveWorkspaceFilePath", () => {
   it("expands ~/ paths against inferred or explicit homeDir without prepending workspaceRoot", () => {
     expect(
       resolveWorkspaceFilePath(
-        "/Users/theigrams/Desktop/CCH",
-        "~/.config/codex-cu-bridge/allowlist.json",
+        "/Users/alice/projects/ws",
+        "~/.config/demo-tool/allowlist.json",
       ),
-    ).toBe("/Users/theigrams/.config/codex-cu-bridge/allowlist.json");
+    ).toBe("/Users/alice/.config/demo-tool/allowlist.json");
 
     expect(
       resolveWorkspaceFilePath(
         "/tmp/sandbox",
-        "~/.config/codex-cu-bridge/allowlist.json",
-        "/Users/theigrams",
+        "~/.config/demo-tool/allowlist.json",
+        "/Users/alice",
       ),
-    ).toBe("/Users/theigrams/.config/codex-cu-bridge/allowlist.json");
+    ).toBe("/Users/alice/.config/demo-tool/allowlist.json");
 
     expect(
       resolveWorkspaceFilePath("/tmp/sandbox", "~/.config/a.json"),
@@ -1013,12 +1013,12 @@ describe("resolveWorkspaceFilePath", () => {
 
   it("normalizes relative and parent-traversal paths cleanly", () => {
     expect(
-      resolveWorkspaceFilePath("/Users/theigrams/Desktop/CCH", "./mare-gui/README.md"),
-    ).toBe("/Users/theigrams/Desktop/CCH/mare-gui/README.md");
+      resolveWorkspaceFilePath("/Users/alice/projects/ws", "./mare-gui/README.md"),
+    ).toBe("/Users/alice/projects/ws/mare-gui/README.md");
 
     expect(
-      resolveWorkspaceFilePath("/Users/theigrams/Desktop/CCH/mare-gui", "../mare/README.md"),
-    ).toBe("/Users/theigrams/Desktop/CCH/mare/README.md");
+      resolveWorkspaceFilePath("/Users/alice/projects/ws/mare-gui", "../mare/README.md"),
+    ).toBe("/Users/alice/projects/ws/mare/README.md");
   });
 });
 

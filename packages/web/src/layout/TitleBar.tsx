@@ -315,7 +315,7 @@ const TRANSCRIPT_VIEW_LABELS: Record<TranscriptViewMode, string> = {
 };
 
 /**
- * Borderless 44px Claude 3P Code View `epitaxy-titlebar` atop the center canvas:
+ * Borderless 44px `mare-titlebar` atop the center canvas:
  * Left: Laptop icon + active session title (with inline rename) + ChevronDown + muted workspace pill
  * Right: Active 15px icon-only view toggles (Terminal, Changes, Preview, Files) + More menu
  */
@@ -567,7 +567,7 @@ export function TitleBar({
       data-cds="TitleBar"
       data-compact-header={isCompactHeader ? "true" : "false"}
       className={cn(
-        "epitaxy-titlebar cds-drag-region relative z-20 flex h-[var(--df-titlebar-h)] shrink-0 items-center justify-between gap-2 bg-surface-1 ps-3.5 pe-3 select-none",
+        "mare-titlebar cds-drag-region relative z-20 flex h-[var(--df-titlebar-h)] shrink-0 items-center justify-between gap-2 bg-surface-1 ps-3.5 pe-3 select-none",
         !isSidebarOpen &&
           isMacElectron &&
           !isFullScreen &&

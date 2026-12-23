@@ -211,7 +211,7 @@ export function extractApprovalDiff(
 }
 
 /**
- * Clean-room Claude 3P `epitaxy-approval-card`:
+ * `mare-approval-card`:
  * Quiet `bg-surface-panel`, `rounded-[10px]`, `p-[12px] gap-[10px]`, `shadow-panel-sm`.
  * Keyboard safety: auto-focuses card container, requires Cmd/Ctrl+Enter inside the
  * card to approve (NEVER bare Enter from outside the card), and supports optional
@@ -402,7 +402,7 @@ export function ApprovalCard({
       data-cds="ApprovalCard"
       role="region"
       aria-label={`Approval required for ${toolName}`}
-      className="epitaxy-approval-card relative isolate flex flex-col gap-[10px] p-[12px] outline-none focus-visible:ring-1 focus-visible:ring-[var(--cds-fill-accent,#2a78d6)]"
+      className="mare-approval-card relative isolate flex flex-col gap-[10px] p-[12px] outline-none focus-visible:ring-1 focus-visible:ring-[var(--cds-fill-accent,#2a78d6)]"
     >
       {/* Clean single-line natural prose header */}
       <div className="flex items-baseline justify-between gap-2">
@@ -478,7 +478,7 @@ export function ApprovalCard({
 
       {/* Clean inset command surface with floating hover copy button */}
       {effectiveCommand && (
-        <div className="epitaxy-card-outline group relative rounded-[6px] bg-[var(--cds-surface-0)] px-3 py-2">
+        <div className="mare-card-outline group relative rounded-[6px] bg-[var(--cds-surface-0)] px-3 py-2">
           <pre className="max-h-36 overflow-auto pr-7 font-mono text-[12px] leading-[17px] text-[var(--cds-text-primary)]">
             {effectiveCommand}
           </pre>
@@ -511,7 +511,7 @@ export function ApprovalCard({
 
       {/* Collapsible raw JSON arguments (collapsed by default when diff or command is shown) */}
       {formattedArgs && (
-        <div className="epitaxy-card-outline overflow-hidden rounded-[6px] bg-[var(--cds-surface-0)]">
+        <div className="mare-card-outline overflow-hidden rounded-[6px] bg-[var(--cds-surface-0)]">
           <button
             type="button"
             onClick={() => setShowArgs((v) => !v)}

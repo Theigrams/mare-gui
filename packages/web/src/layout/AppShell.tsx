@@ -1082,7 +1082,7 @@ export function AppShell({
           )}
         </aside>
 
-        {/* Center Main Conversation Surface (with borderless 44px epitaxy-titlebar) */}
+        {/* Center Main Conversation Surface (with borderless 44px mare-titlebar) */}
         <main
           className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-surface-1"
           style={{ minWidth: containerWidth >= MAIN_MIN ? `${MAIN_MIN}px` : 0 }}
@@ -1260,7 +1260,7 @@ export function AppShell({
           />
         )}
 
-        {/* Claude 3P-Style Floating Rounded Right Workspace Pane */}
+        {/* Floating Rounded Right Workspace Pane */}
         <aside
           aria-label="Workspace tools"
           data-expanded={effectiveRightExpanded ? "true" : "false"}

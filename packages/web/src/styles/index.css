@@ -162,7 +162,7 @@
   }
 }
 
-/* Dark-mode optical variable-font weight reduction (Claude 3P 2.42304.2 exact: 360/460/540/560)
+/* Dark-mode optical variable-font weight reduction (360/460/540/560)
  * Bound per utility class instead of globally on html/body so Tailwind font-medium/semibold/bold
  * are never hijacked to "wght" 360 by inherited font-variation-settings. */
 @layer utilities {

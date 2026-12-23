@@ -1,7 +1,7 @@
-/* Clean-room Claude Desktop 2.0 + Claude 3P Code View CDS styling for epitaxy-approval-card & AskUserQuestion. */
+/* CDS styling for mare-approval-card & AskUserQuestion. */
 
-/* Exact Claude 3P `epitaxy-approval-card`: quiet bg-surface-panel + rounded-card (10px) + shadow-panel-sm */
-.epitaxy-approval-card {
+/* Quiet `mare-approval-card`: bg-surface-panel + rounded-card (10px) + shadow-panel-sm */
+.mare-approval-card {
   background: var(--cds-surface-panel, var(--cds-surface-2, #ffffff));
   border-radius: var(--cds-radius-card, calc(var(--cds-radius, 6px) + 4px));
   box-shadow:
@@ -10,7 +10,7 @@
     var(--cds-shadow-sm, 0 1px 2px rgba(11, 11, 11, 0.06), 0 2px 8px rgba(11, 11, 11, 0.08));
 }
 
-/* Exact Claude 3P `AskUserQuestion`: elevated surface-3 + rounded-composer (pairs with .shadow-composer) */
+/* `AskUserQuestion` card: elevated surface-3 + rounded-composer (pairs with .shadow-composer) */
 .mare-question-card {
   background: var(--cds-surface-3, #ffffff);
   border-radius: var(--cds-radius-composer, 0.75rem);

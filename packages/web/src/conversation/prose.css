@@ -1,8 +1,7 @@
 /* ============================================================================
- * Claude 3P Code View — Conversation Prose, Code, KaTeX, Shimmer & Inline Diff
- * Clean-room CDS stylesheet aligned 1:1 with Claude 3P Code View (`compact`
- * default, `14px` Anthropic Sans prose, floating codeblock copy overlay,
- * flat `.epitaxy-diff`). Supports Light + Dark via `--cds-*` tokens.
+ * Mare Conversation Prose, Code, KaTeX, Shimmer & Inline Diff
+ * CDS stylesheet for conversation views (`compact` default, `14px` sans prose,
+ * floating codeblock copy overlay, flat `.mare-diff`). Supports Light + Dark via `--cds-*` tokens.
  * ============================================================================ */
 
 /* --------------------------------------------------------------------------
@@ -353,7 +352,7 @@
     var(--cds-user-message-border, var(--cds-border-user-message, rgba(255, 255, 255, 0.08)));
 }
 
-/* Live 2-line masked streaming reasoning preview window & expanded CoT body (1:1 Claude 3P 14px italic) */
+/* Live 2-line masked streaming reasoning preview window & expanded CoT body (14px italic) */
 .mare-thinking-body {
   color: color-mix(
     in srgb,
@@ -492,7 +491,7 @@
 }
 
 /* --------------------------------------------------------------------------
- * 3. CDS Code View `.mare-prose` Typography (14px Anthropic Sans, airy 1.65)
+ * 3. CDS Code View `.mare-prose` Typography (14px sans, airy 1.65)
  * -------------------------------------------------------------------------- */
 
 .mare-prose {
@@ -597,7 +596,7 @@
   margin-top: calc(var(--_prose-flow) * 1.5);
 }
 
-/* Emphasis & Strong (crisp native PingFangSC-Semibold / Anthropic Sans 600 — zero faux bold) */
+/* Emphasis & Strong (crisp native semibold weights — zero faux bold) */
 .mare-prose :is(strong, b, dt, summary) {
   font-weight: 600;
   font-variation-settings: var(--cds-font-wght-bold, normal);
@@ -845,7 +844,7 @@
   border-color: var(--cds-border-strong, rgba(255, 255, 255, 0.1));
 }
 
-/* Fenced Code Block (`.epitaxy-codeblock` — floating top-right copy overlay) */
+/* Fenced Code Block (`.mare-codeblock` — floating top-right copy overlay) */
 .mare-code-block {
   position: relative;
   margin-block: calc(var(--_prose-flow) * 1.05);
@@ -959,149 +958,149 @@
  * 5. Highlight.js Warm CDS Palette (Light & Dark — Code Blocks, Tools & Diffs)
  * -------------------------------------------------------------------------- */
 
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs {
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs {
   background: transparent;
   color: var(--cds-text-primary, #0b0b0b);
 }
 
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs span {
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs span {
   font-variation-settings: normal;
 }
 
-/* Light mode crisp warm syntax tokens (aligned with Claude 3P) */
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-comment,
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-quote {
+/* Light mode crisp warm syntax tokens */
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-comment,
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-quote {
   color: var(--cds-text-muted, #898781);
   font-style: italic;
 }
 
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-keyword,
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-selector-tag,
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-meta .hljs-keyword,
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-doctag {
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-keyword,
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-selector-tag,
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-meta .hljs-keyword,
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-doctag {
   color: #c44d22;
 }
 
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-string,
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-regexp,
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-template-variable,
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-addition {
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-string,
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-regexp,
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-template-variable,
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-addition {
   color: #1c7c3e;
 }
 
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-number,
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-literal,
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-symbol,
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-bullet {
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-number,
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-literal,
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-symbol,
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-bullet {
   color: #9a5b00;
 }
 
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-title,
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-title\.function_,
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-section,
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-built_in {
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-title,
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-title\.function_,
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-section,
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-built_in {
   color: #1a5fb4;
 }
 
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-type,
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-title\.class_,
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-class .hljs-title {
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-type,
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-title\.class_,
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-class .hljs-title {
   color: #6b46b8;
 }
 
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-variable,
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-subst {
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-variable,
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-subst {
   color: #0e6f78;
 }
 
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-attr,
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-attribute,
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-property,
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-params {
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-attr,
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-attribute,
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-property,
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-params {
   color: #383835;
 }
 
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-tag,
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-name,
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-deletion {
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-tag,
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-name,
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-deletion {
   color: #b52b47;
 }
 
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-meta {
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-meta {
   color: #c44d22;
 }
 
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-operator {
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-operator {
   color: #184f95;
 }
 
-:is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-punctuation {
+:is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-punctuation {
   color: #6d6b67;
 }
 
 /* Dark mode warm CDS syntax tokens */
-:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs,
-:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs {
+:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .mare-diff) .hljs,
+:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .mare-diff) .hljs {
   color: var(--cds-text-primary, #f0efec);
 }
 
-:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-comment, .hljs-quote),
-:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-comment, .hljs-quote) {
+:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .mare-diff) :is(.hljs-comment, .hljs-quote),
+:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .mare-diff) :is(.hljs-comment, .hljs-quote) {
   color: #898781;
 }
 
-:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-keyword, .hljs-selector-tag, .hljs-meta, .hljs-meta .hljs-keyword, .hljs-doctag),
-:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-keyword, .hljs-selector-tag, .hljs-meta, .hljs-meta .hljs-keyword, .hljs-doctag) {
+:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .mare-diff) :is(.hljs-keyword, .hljs-selector-tag, .hljs-meta, .hljs-meta .hljs-keyword, .hljs-doctag),
+:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .mare-diff) :is(.hljs-keyword, .hljs-selector-tag, .hljs-meta, .hljs-meta .hljs-keyword, .hljs-doctag) {
   color: #e48f6e;
 }
 
-:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-string, .hljs-regexp, .hljs-template-variable, .hljs-addition),
-:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-string, .hljs-regexp, .hljs-template-variable, .hljs-addition) {
+:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .mare-diff) :is(.hljs-string, .hljs-regexp, .hljs-template-variable, .hljs-addition),
+:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .mare-diff) :is(.hljs-string, .hljs-regexp, .hljs-template-variable, .hljs-addition) {
   color: #8fd19e;
 }
 
-:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-number, .hljs-literal, .hljs-symbol, .hljs-bullet),
-:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-number, .hljs-literal, .hljs-symbol, .hljs-bullet) {
+:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .mare-diff) :is(.hljs-number, .hljs-literal, .hljs-symbol, .hljs-bullet),
+:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .mare-diff) :is(.hljs-number, .hljs-literal, .hljs-symbol, .hljs-bullet) {
   color: #e9be74;
 }
 
-:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-title, .hljs-title\.function_, .hljs-section, .hljs-built_in),
-:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-title, .hljs-title\.function_, .hljs-section, .hljs-built_in) {
+:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .mare-diff) :is(.hljs-title, .hljs-title\.function_, .hljs-section, .hljs-built_in),
+:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .mare-diff) :is(.hljs-title, .hljs-title\.function_, .hljs-section, .hljs-built_in) {
   color: #86b6ef;
 }
 
-:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-type, .hljs-title\.class_, .hljs-class .hljs-title),
-:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-type, .hljs-title\.class_, .hljs-class .hljs-title) {
+:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .mare-diff) :is(.hljs-type, .hljs-title\.class_, .hljs-class .hljs-title),
+:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .mare-diff) :is(.hljs-type, .hljs-title\.class_, .hljs-class .hljs-title) {
   color: #b8aff2;
 }
 
-:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-variable, .hljs-subst),
-:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-variable, .hljs-subst) {
+:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .mare-diff) :is(.hljs-variable, .hljs-subst),
+:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .mare-diff) :is(.hljs-variable, .hljs-subst) {
   color: #7bc8cf;
 }
 
-:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-attr, .hljs-attribute, .hljs-property, .hljs-params),
-:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-attr, .hljs-attribute, .hljs-property, .hljs-params) {
+:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .mare-diff) :is(.hljs-attr, .hljs-attribute, .hljs-property, .hljs-params),
+:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .mare-diff) :is(.hljs-attr, .hljs-attribute, .hljs-property, .hljs-params) {
   color: #d2d1c7;
 }
 
-:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-tag, .hljs-name, .hljs-deletion),
-:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) :is(.hljs-tag, .hljs-name, .hljs-deletion) {
+:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .mare-diff) :is(.hljs-tag, .hljs-name, .hljs-deletion),
+:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .mare-diff) :is(.hljs-tag, .hljs-name, .hljs-deletion) {
   color: #f09595;
 }
 
-:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-operator,
-:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-operator {
+:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-operator,
+:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-operator {
   color: #86b6ef;
 }
 
-:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-punctuation,
-:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .epitaxy-diff) .hljs-punctuation {
+:root[data-theme="dark"] :is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-punctuation,
+:root[data-mode="dark"] :is(.mare-code-block, .mare-syntax, .mare-diff) .hljs-punctuation {
   color: #a5a49a;
 }
 
 /* --------------------------------------------------------------------------
- * 6. InlineDiffCard (Flat Calm Claude 3P `.epitaxy-diff`)
+ * 6. InlineDiffCard (Flat Calm `.mare-diff`)
  * -------------------------------------------------------------------------- */
 
 .mare-diff-card {
@@ -1113,7 +1112,7 @@
   background: var(--cds-surface-1, #fcfcfb);
 }
 
-.epitaxy-diff {
+.mare-diff {
   --diffs-font-family: var(--cds-font-mono, var(--font-mono, ui-monospace, monospace));
   --diffs-font-size: var(--cds-font-size-code, 0.75rem);
   --diffs-line-height: var(--cds-leading-code, 1.0625rem);
@@ -1138,8 +1137,8 @@
   tab-size: 2;
 }
 
-:root[data-theme="dark"] .epitaxy-diff,
-:root[data-mode="dark"] .epitaxy-diff {
+:root[data-theme="dark"] .mare-diff,
+:root[data-mode="dark"] .mare-diff {
   --diffs-addition-color: var(--cds-text-git-added, #32d74b);
   --diffs-deletion-color: var(--cds-text-git-removed, #ff2c56);
   --diffs-add-bg: color-mix(
@@ -1156,7 +1155,7 @@
   --diffs-del-word-bg: color-mix(in srgb, var(--diffs-deletion-color) 22%, transparent);
 }
 
-.epitaxy-diff-hunk {
+.mare-diff-hunk {
   font-family: var(--cds-font-sans, system-ui, sans-serif);
   font-size: 11px;
   line-height: 28px;
@@ -1169,25 +1168,25 @@
   padding: 0 10px;
 }
 
-.epitaxy-diff-row-add {
+.mare-diff-row-add {
   background: var(--diffs-add-bg);
 }
 
-.epitaxy-diff-row-del {
+.mare-diff-row-del {
   background: var(--diffs-del-bg);
 }
 
-.epitaxy-diff-word-add {
+.mare-diff-word-add {
   background: var(--diffs-add-word-bg);
   border-radius: 2px;
 }
 
-.epitaxy-diff-word-del {
+.mare-diff-word-del {
   background: var(--diffs-del-word-bg);
   border-radius: 2px;
 }
 
-.epitaxy-diff ::selection {
+.mare-diff ::selection {
   background-color: color-mix(in srgb, var(--cds-fill-accent, #2a78d6) 25%, transparent);
 }
 

@@ -1,5 +1,5 @@
 /* ==========================================================================
- * Unified Claude 3P Design System (CDS) Shared Component Classes
+ * Mare GUI Design System (CDS) Shared Component Classes
  * Single source of truth for popovers, menus, chin triggers, compact buttons,
  * and shared inline code pills.
  * ========================================================================== */
@@ -143,7 +143,7 @@
     -webkit-mask-image: linear-gradient(to right, #000 84%, transparent 100%);
   }
 
-  /* Claude 3P-style Floating Rounded Right Workspace Pane */
+  /* Floating Rounded Right Workspace Pane */
   .cds-floating-pane {
     border-radius: 12px;
     border: 1px solid var(--cds-border);
