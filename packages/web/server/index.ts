@@ -14,8 +14,13 @@ import WebSocket, { WebSocketServer } from "ws";
 import {
   MareHostManager,
   WorkspacePtyManager,
+  WorkspaceTerminalRunner,
+  listWorkspaceDir,
   readHostToken,
+  readWorkspaceFile,
   resolveLaunchCwd,
+  searchWorkspaceFiles,
+  statWorkspaceFile,
   validateLoopbackUrl,
 } from "@mare-gui/host";
 import {
@@ -28,13 +33,6 @@ import {
   validateGatewaySessionAuth,
   verifyRealPathInsideRoot,
 } from "./security.js";
-import { WorkspaceTerminalRunner } from "./terminal-runner.js";
-import {
-  listWorkspaceDir,
-  readWorkspaceFile,
-  searchWorkspaceFiles,
-  statWorkspaceFile,
-} from "./workspace-fs.js";
 
 export {
   GATEWAY_BOOTSTRAP_HEADER,

@@ -8,7 +8,7 @@ import {
   readWorkspaceFile,
   searchWorkspaceFiles,
   statWorkspaceFile,
-} from "../src/workspace-fs.js";
+} from "@mare-gui/host";
 import { startWebGateway } from "../../../packages/web/server/index.js";
 
 const cleanups: Array<() => Promise<void>> = [];

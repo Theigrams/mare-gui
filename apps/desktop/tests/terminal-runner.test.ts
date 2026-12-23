@@ -9,8 +9,10 @@ import type {
 } from "@mare-gui/contracts";
 import { afterEach, describe, expect, it } from "vitest";
 import WebSocket from "ws";
-import { WorkspacePtyManager } from "@mare-gui/host";
-import { WorkspaceTerminalRunner } from "../src/terminal-runner.js";
+import {
+  WorkspacePtyManager,
+  WorkspaceTerminalRunner,
+} from "@mare-gui/host";
 import {
   startWebGateway,
   type WebGatewayHandle,

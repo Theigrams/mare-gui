@@ -43,16 +43,14 @@ import {
 } from "./ipc.js";
 import {
   WorkspacePtyManager,
-  type MareHostManager,
-  type MareHostStatus,
-} from "@mare-gui/host";
-import { WorkspaceTerminalRunner } from "./terminal-runner.js";
-import {
+  WorkspaceTerminalRunner,
   listWorkspaceDir,
   readWorkspaceFile,
   searchWorkspaceFiles,
   statWorkspaceFile,
-} from "./workspace-fs.js";
+  type MareHostManager,
+  type MareHostStatus,
+} from "@mare-gui/host";
 
 // Load `ws` via Node's runtime require so esbuild's ESM bundle does not fail on
 // dynamic `require("events")` inside the CJS `ws` package.

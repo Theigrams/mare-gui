@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import path from "node:path";
 import { StringDecoder } from "node:string_decoder";
@@ -36,6 +37,16 @@ const DEFAULT_MAX_OUTPUT_BYTES = 2 * 1024 * 1024;
 const DEFAULT_KILL_GRACE_MS = 1_500;
 const MAX_COMMAND_CHARS = 16 * 1024;
 
+function resolvePosixShell(): string {
+  const candidate = process.env.SHELL?.trim();
+  if (candidate && existsSync(candidate)) {
+    return candidate;
+  }
+  if (existsSync("/bin/zsh")) return "/bin/zsh";
+  if (existsSync("/bin/bash")) return "/bin/bash";
+  return "/bin/sh";
+}
+
 function resolveShellInvocation(command: string): {
   file: string;
   args: string[];
@@ -46,9 +57,8 @@ function resolveShellInvocation(command: string): {
       args: ["/d", "/s", "/c", command],
     };
   }
-  const shellBin = process.env.SHELL?.trim() || "/bin/zsh";
   return {
-    file: shellBin,
+    file: resolvePosixShell(),
     args: ["-lc", command],
   };
 }
