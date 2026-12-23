@@ -420,7 +420,10 @@ function buildMarkdownComponents({
     },
     table({ node: _node, children, ...rest }) {
       return (
-        <div className="mare-table-wrap" data-cds="Table">
+        <div
+          className="mare-table-wrap max-w-full overflow-x-auto"
+          data-cds="Table"
+        >
           <table {...rest}>{children}</table>
         </div>
       );

@@ -1439,7 +1439,7 @@ export function ThreadView({
         data-scrolled={isScrolledFromTop ? "true" : undefined}
         className="mare-thread-scroll min-h-0 flex-1"
       >
-        <div className="mx-auto w-full max-w-[var(--cds-transcript-max-width,780px)] px-6 pt-3 pb-2">
+        <div className="mx-auto w-full max-w-[var(--cds-transcript-max-width,780px)] px-6 pt-3 pb-12">
           {/* Load older history button */}
           {hasMore && onLoadMore && (
             <div className="mb-4 flex justify-center">
@@ -1596,6 +1596,17 @@ export function ThreadView({
         </div>
       </div>
 
+      {/* Soft bottom vertical scroll-fade overlay for clean clearance above composer */}
+      <div
+        data-cds="ThreadBottomFade"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] h-[36px]"
+        style={{
+          background:
+            "linear-gradient(to top, var(--cds-bg-canvas, var(--cds-surface-1, #fcfcfb)) 0%, color-mix(in srgb, var(--cds-bg-canvas, var(--cds-surface-1, #fcfcfb)) 82%, transparent) 42%, transparent 100%)",
+        }}
+      />
+
       {/* Turn Navigator Minimap Rail (>= 2 user turns) */}
       <TurnNavigatorRail
         turns={userTurns}
@@ -1605,16 +1616,19 @@ export function ThreadView({
 
       {/* Discreet compact chevron scroll-to-bottom button (z-10 below composer popovers; hidden when popover open) */}
       {showJumpButton && !composerPopoverOpen && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-2.5 z-10 flex justify-center">
-          <button
-            type="button"
-            onClick={handleJumpToBottom}
-            aria-label={isStreamingActive ? "Jump to latest" : "Jump to bottom"}
-            title={isStreamingActive ? "Jump to latest" : "Jump to bottom"}
-            className="pointer-events-auto inline-flex size-7 cursor-pointer items-center justify-center rounded-[8px] border border-[var(--cds-border,rgba(11,11,11,0.12))] bg-[var(--cds-surface-3,#ffffff)] text-[var(--cds-text-secondary,#52514e)] shadow-[0_2px_8px_rgba(0,0,0,0.08)] transition-all duration-150 hover:bg-[var(--cds-fill-ghost-hover)] hover:text-[var(--cds-text-primary,#0b0b0b)] active:scale-95 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--cds-fill-accent,#2a78d6)]"
-          >
-            <ChevronDown className="size-3.5" strokeWidth={1.8} />
-          </button>
+        <div className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex justify-center px-6">
+          <div className="flex w-full max-w-[var(--cds-transcript-max-width,780px)] justify-center">
+            <button
+              type="button"
+              data-cds="JumpToBottomButton"
+              onClick={handleJumpToBottom}
+              aria-label={isStreamingActive ? "Jump to latest" : "Jump to bottom"}
+              title={isStreamingActive ? "Jump to latest" : "Jump to bottom"}
+              className="pointer-events-auto inline-flex size-7 cursor-pointer items-center justify-center rounded-full border border-[var(--cds-border,rgba(11,11,11,0.12))] bg-[var(--cds-surface-3,#ffffff)] text-[var(--cds-text-secondary,#52514e)] shadow-[0_2px_8px_rgba(0,0,0,0.08)] outline-none transition-all duration-150 hover:bg-[var(--cds-fill-ghost-hover)] hover:text-[var(--cds-text-primary,#0b0b0b)] active:scale-95 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--cds-fill-accent,#2a78d6)]"
+            >
+              <ChevronDown className="size-3.5" strokeWidth={1.8} />
+            </button>
+          </div>
         </div>
       )}
     </div>

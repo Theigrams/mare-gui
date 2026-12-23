@@ -1624,4 +1624,20 @@ describe("TurnStatus shell tail & meta + ThreadView loading/interrupted/retry UX
       ),
     ).toBe(false);
   });
+
+  it("wraps multi-column CJK/English GFM tables in a horizontal-scroll .mare-table-wrap container", () => {
+    const md = [
+      "| 字段 | 类型 | 默认值 | 说明 |",
+      "| --- | --- | --- | --- |",
+      "| `timeoutMs` | `number` | `30000` | 请求超时时间（毫秒） |",
+      "| `retries` | `number` | `3` | 失败后的最大重试次数 |",
+    ].join("\n");
+    const html = renderToStaticMarkup(
+      React.createElement(MarkdownView, { content: md, streaming: false }),
+    );
+    expect(html).toContain('class="mare-table-wrap max-w-full overflow-x-auto"');
+    expect(html).toContain('data-cds="Table"');
+    expect(html).toContain("<table>");
+    expect(html).toContain("请求超时时间（毫秒）");
+  });
 });

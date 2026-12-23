@@ -505,6 +505,8 @@
   color: var(--cds-text-primary, #0b0b0b);
   font-variation-settings: var(--cds-font-wght-regular, normal);
   font-synthesis-weight: none;
+  min-width: 0;
+  max-width: 100%;
   overflow-wrap: break-word;
   word-break: normal;
 }
@@ -722,11 +724,16 @@
   margin-inline: 0.25em;
 }
 
-/* GFM Tables — crisp 10px rounded bordered card with generous cell padding (C-5) */
+/* GFM Tables — crisp 10px rounded bordered card with horizontal scroll & readable columns (C-5) */
 .mare-table-wrap {
+  display: block;
   margin-block: var(--_prose-flow, 0.75em);
   width: 100%;
+  max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--cds-border-strong, rgba(11, 11, 11, 0.18)) transparent;
   border-radius: 10px;
   border: 1px solid var(--cds-border, rgba(11, 11, 11, 0.1));
   background: var(--cds-surface-1, #fcfcfb);
@@ -734,6 +741,7 @@
 
 .mare-prose table {
   width: 100%;
+  min-width: 100%;
   border-collapse: separate;
   border-spacing: 0;
   border: none;
@@ -744,6 +752,23 @@
   background: transparent;
 }
 
+/* Keep multi-column CJK/English tables readable in narrow panes by scrolling instead of crushing into 1-char columns */
+.mare-prose table:has(tr > :nth-child(3)) {
+  min-width: max(100%, 24rem);
+}
+
+.mare-prose table:has(tr > :nth-child(4)) {
+  min-width: max(100%, 36rem);
+}
+
+.mare-prose table:has(tr > :nth-child(5)) {
+  min-width: max(100%, 46rem);
+}
+
+.mare-prose table:has(tr > :nth-child(6)) {
+  min-width: max(100%, 56rem);
+}
+
 .mare-prose thead:where(:not(:has(:is(th, td):not(:empty)))) {
   display: none;
 }
@@ -752,6 +777,13 @@
 .mare-prose td {
   padding: 0.5625em 0.875em;
   vertical-align: top;
+  min-width: 5.5rem;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.mare-prose table:has(tr > :nth-child(4)) :is(th, td) {
+  min-width: 7.5rem;
 }
 
 .mare-prose th:where(:not([align])),
@@ -764,6 +796,11 @@
   font-variation-settings: var(--cds-font-wght-bold, normal);
   color: var(--cds-text-primary, #0b0b0b);
   background: var(--cds-alpha-1, rgba(11, 11, 11, 0.045));
+  white-space: nowrap;
+}
+
+.mare-prose :is(th, td) :is(code:not(pre code), .mare-inline-code) {
+  overflow-wrap: anywhere;
 }
 
 .mare-prose thead > tr:first-child > th:first-child {
