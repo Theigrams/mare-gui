@@ -12,6 +12,7 @@ import { createGitChangesSource } from "@mare-gui/changes";
 import type { ChangeSection } from "@mare-gui/contracts";
 import WebSocket, { WebSocketServer } from "ws";
 import {
+  CorrelatedWorkspaceAuthorizer,
   MareHostManager,
   WorkspacePtyManager,
   WorkspaceTerminalRunner,
@@ -19,6 +20,7 @@ import {
   readHostToken,
   readWorkspaceFile,
   resolveLaunchCwd,
+  safelyDisposeSocket,
   searchWorkspaceFiles,
   statWorkspaceFile,
   validateLoopbackUrl,
@@ -85,7 +87,6 @@ export const MAX_WS_SINGLE_FRAME_BYTES = 32 * 1024 * 1024; // 32 MiB single-fram
 export const MAX_WS_BACKPRESSURE_BYTES = 16 * 1024 * 1024; // 16 MiB queued backpressure cap
 export const MAX_PTY_WS_PAYLOAD_BYTES = 5 * 1024 * 1024; // 5 MiB max incoming PTY WS frame
 export const MAX_PTY_WS_BACKPRESSURE_BYTES = 8 * 1024 * 1024; // 8 MiB slow-client PTY backpressure cap
-const MAX_TRACKED_RPC_REQUESTS = 512;
 
 export type WsRelayLimitVerdict = "ok" | "frame_too_large" | "backpressure";
 
@@ -118,131 +119,7 @@ export function checkWsRelayLimits(
   }
   return "ok";
 }
-const DISCOVERY_RPC_METHODS = new Set([
-  "initialize",
-  "session.list",
-  "session.create",
-  "session.load",
-  "session.get",
-  "workspace.get",
-]);
 
-function safelyDisposeWs(ws: WebSocket): void {
-  try {
-    ws.removeAllListeners();
-    ws.on("error", () => {
-      // Absorb late/next-tick socket errors during teardown.
-    });
-    ws.terminate();
-  } catch {
-    // ignore
-  }
-}
-
-class CorrelatedRpcWorkspaceTracker {
-  private readonly pending = new Map<string, string>();
-
-  trackOutboundFrame(rawText: string): void {
-    let msg: unknown;
-    try {
-      msg = JSON.parse(rawText);
-    } catch {
-      return;
-    }
-    if (!msg || typeof msg !== "object" || Array.isArray(msg)) return;
-    const record = msg as Record<string, unknown>;
-    if (
-      typeof record.method !== "string" ||
-      (typeof record.id !== "string" && typeof record.id !== "number")
-    ) {
-      return;
-    }
-    if (!DISCOVERY_RPC_METHODS.has(record.method)) {
-      return;
-    }
-    if (this.pending.size >= MAX_TRACKED_RPC_REQUESTS) {
-      const oldestKey = this.pending.keys().next().value;
-      if (oldestKey !== undefined) {
-        this.pending.delete(oldestKey);
-      }
-    }
-    this.pending.set(`${typeof record.id}:${String(record.id)}`, record.method);
-  }
-
-  consumeInboundFrame(
-    rawText: string,
-    authorizeRoot: (root: string) => void,
-  ): void {
-    let msg: unknown;
-    try {
-      msg = JSON.parse(rawText);
-    } catch {
-      return;
-    }
-    if (!msg || typeof msg !== "object" || Array.isArray(msg)) return;
-    const record = msg as Record<string, unknown>;
-    if (
-      "method" in record ||
-      (typeof record.id !== "string" && typeof record.id !== "number")
-    ) {
-      return;
-    }
-    const key = `${typeof record.id}:${String(record.id)}`;
-    const method = this.pending.get(key);
-    if (method === undefined) {
-      return;
-    }
-    this.pending.delete(key);
-
-    // Only successful (non-error) responses with a result object authorize workspace roots.
-    if (
-      "error" in record ||
-      !record.result ||
-      typeof record.result !== "object"
-    ) {
-      return;
-    }
-
-    const result = record.result as Record<string, unknown>;
-    const add = (candidate: unknown) => {
-      if (typeof candidate === "string" && candidate.trim().length > 0) {
-        authorizeRoot(candidate);
-      }
-    };
-
-    if (method === "initialize") {
-      if (result.session && typeof result.session === "object") {
-        add((result.session as Record<string, unknown>).cwd);
-      }
-    } else if (method === "session.list") {
-      const items = Array.isArray(result.data)
-        ? result.data
-        : Array.isArray(result.sessions)
-          ? result.sessions
-          : [];
-      for (const item of items) {
-        if (item && typeof item === "object") {
-          add((item as Record<string, unknown>).cwd);
-        }
-      }
-    } else if (
-      method === "session.create" ||
-      method === "session.load" ||
-      method === "session.get"
-    ) {
-      add(result.cwd);
-      if (result.session && typeof result.session === "object") {
-        add((result.session as Record<string, unknown>).cwd);
-      }
-    } else if (method === "workspace.get") {
-      add(result.root);
-    }
-  }
-
-  clear(): void {
-    this.pending.clear();
-  }
-}
 const MIME_TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -1123,7 +1000,7 @@ export async function startWebGateway(
       try {
         ptyWss.handleUpgrade(req, socket, head, (clientWs) => {
           if (closed) {
-            safelyDisposeWs(clientWs);
+            safelyDisposeSocket(clientWs);
             return;
           }
           activeSockets.add(clientWs);
@@ -1151,7 +1028,7 @@ export async function startWebGateway(
             if (clientWs.readyState === WebSocket.OPEN) {
               clientWs.close(1009, reason);
             } else {
-              safelyDisposeWs(clientWs);
+              safelyDisposeSocket(clientWs);
             }
           };
 
@@ -1298,7 +1175,7 @@ export async function startWebGateway(
                 );
                 clientWs.close(1011, reason.slice(0, 120));
               } else {
-                safelyDisposeWs(clientWs);
+                safelyDisposeSocket(clientWs);
               }
               activeSockets.delete(clientWs);
             });
@@ -1369,7 +1246,7 @@ export async function startWebGateway(
           inFlightUpstreams.delete(upstream);
           const status = upRes.statusCode ?? 502;
           upRes.resume();
-          safelyDisposeWs(upstream);
+          safelyDisposeSocket(upstream);
           if (closed || socket.destroyed) {
             releaseUpgradeSocket();
             socket.destroy();
@@ -1421,7 +1298,7 @@ export async function startWebGateway(
           if (closed || socket.destroyed) {
             inFlightUpstreams.delete(upstream);
             releaseUpgradeSocket();
-            safelyDisposeWs(upstream);
+            safelyDisposeSocket(upstream);
             socket.destroy();
             return;
           }
@@ -1431,7 +1308,7 @@ export async function startWebGateway(
             if (upgradeCompleted) return;
             inFlightUpstreams.delete(upstream);
             releaseUpgradeSocket();
-            safelyDisposeWs(upstream);
+            safelyDisposeSocket(upstream);
           };
 
           // Keep `upstream` in `inFlightUpstreams` until `wss.handleUpgrade` invokes
@@ -1453,13 +1330,13 @@ export async function startWebGateway(
               releaseUpgradeSocket();
 
               if (closed) {
-                safelyDisposeWs(clientWs);
-                safelyDisposeWs(upstream);
+                safelyDisposeSocket(clientWs);
+                safelyDisposeSocket(upstream);
                 return;
               }
               activeSockets.add(clientWs);
               activeSockets.add(upstream);
-              const rpcTracker = new CorrelatedRpcWorkspaceTracker();
+              const rpcTracker = new CorrelatedWorkspaceAuthorizer();
 
               const cleanup = () => {
                 activeSockets.delete(clientWs);
@@ -1479,12 +1356,12 @@ export async function startWebGateway(
                 if (clientWs.readyState === WebSocket.OPEN) {
                   clientWs.close(1009, reason);
                 } else {
-                  safelyDisposeWs(clientWs);
+                  safelyDisposeSocket(clientWs);
                 }
                 if (upstream.readyState === WebSocket.OPEN) {
                   upstream.close(1011, reason);
                 } else {
-                  safelyDisposeWs(upstream);
+                  safelyDisposeSocket(upstream);
                 }
               };
 
@@ -1579,7 +1456,7 @@ export async function startWebGateway(
 
               clientWs.on("error", () => {
                 cleanup();
-                safelyDisposeWs(upstream);
+                safelyDisposeSocket(upstream);
               });
 
               upstream.on("error", () => {
@@ -1587,7 +1464,7 @@ export async function startWebGateway(
                 if (clientWs.readyState === WebSocket.OPEN) {
                   clientWs.close(1011, "Upstream connection error");
                 } else {
-                  safelyDisposeWs(clientWs);
+                  safelyDisposeSocket(clientWs);
                 }
               });
             });
@@ -1642,24 +1519,24 @@ export async function startWebGateway(
       inFlightUpgradeSockets.clear();
 
       for (const ws of inFlightUpstreams) {
-        safelyDisposeWs(ws);
+        safelyDisposeSocket(ws);
       }
       inFlightUpstreams.clear();
 
       for (const ws of activeSockets) {
         rpcWss.clients.delete(ws);
         ptyWss.clients.delete(ws);
-        safelyDisposeWs(ws);
+        safelyDisposeSocket(ws);
       }
       activeSockets.clear();
 
       for (const ws of rpcWss.clients) {
         rpcWss.clients.delete(ws);
-        safelyDisposeWs(ws);
+        safelyDisposeSocket(ws);
       }
       for (const ws of ptyWss.clients) {
         ptyWss.clients.delete(ws);
-        safelyDisposeWs(ws);
+        safelyDisposeSocket(ws);
       }
 
       // Dispose managed mare child and active terminal runs immediately in parallel with
