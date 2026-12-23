@@ -742,6 +742,8 @@ describe("Bypass safety, accessible labels & calm 0-1% context ring", () => {
       }),
     );
     expect(modelHtml).toContain('aria-label="Model: Claude Sonnet 4.6"');
+    expect(modelHtml).toContain("outline-none");
+    expect(modelHtml).toContain("focus-visible:ring-1");
 
     const effortHtml = renderToStaticMarkup(
       createElement(ModelSelectorEffort, {
@@ -751,6 +753,8 @@ describe("Bypass safety, accessible labels & calm 0-1% context ring", () => {
       }),
     );
     expect(effortHtml).toContain('aria-label="Reasoning effort: Medium"');
+    expect(effortHtml).toContain("outline-none");
+    expect(effortHtml).toContain("focus-visible:ring-1");
   });
 
   it("keeps context ring arc empty at 0-1% to avoid a tiny spinner-like sliver", () => {

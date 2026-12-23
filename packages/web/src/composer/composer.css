@@ -102,6 +102,17 @@
   min-height: var(--cmp-chin-row-h);
 }
 
+/* Keep chin/effort triggers free of lingering focus rings on mouse click; keyboard :focus-visible still applies */
+[data-cds="ChatComposerChin"] .cds-chin-trigger:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+.mare-model-list {
+  scrollbar-width: thin;
+  scrollbar-color: var(--cds-border, rgba(128, 128, 128, 0.25)) transparent;
+}
+
 @media (pointer: coarse), (hover: none) {
   [data-cds="ChatComposerChin"] {
     --cmp-chin-touch-grow: max(0px, calc((var(--cds-h-control, 24px) - var(--cmp-chin-row-h)) / 2));

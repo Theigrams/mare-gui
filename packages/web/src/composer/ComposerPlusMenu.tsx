@@ -103,7 +103,7 @@ export function ComposerPlusMenu({
       <Popover.Trigger
         type="button"
         aria-label="Add files, folders, or commands"
-        className="cds-chin-trigger inline-flex h-[24px] w-[24px] shrink-0 items-center justify-center rounded-[6px] bg-transparent px-0 text-[var(--cds-text-secondary)] transition-colors hover:bg-[var(--cds-alpha-1)] hover:text-[var(--cds-text-primary)] data-[popup-open]:bg-[var(--cds-alpha-1)] data-[popup-open]:text-[var(--cds-text-primary)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--cds-fill-accent)]"
+        className="cds-chin-trigger inline-flex h-[24px] w-[24px] shrink-0 items-center justify-center rounded-[6px] bg-transparent px-0 text-[var(--cds-text-secondary)] outline-none transition-colors hover:bg-[var(--cds-alpha-1)] hover:text-[var(--cds-text-primary)] data-[popup-open]:bg-[var(--cds-alpha-1)] data-[popup-open]:text-[var(--cds-text-primary)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--cds-fill-accent)]"
       >
         <Plus className="h-[14px] w-[14px]" strokeWidth={1.75} />
       </Popover.Trigger>
@@ -115,7 +115,10 @@ export function ComposerPlusMenu({
           sideOffset={8}
           className="z-50"
         >
-          <Popover.Popup className="cds-popover mare-plus-popover w-[228px] overflow-hidden rounded-[12px] p-1.5 outline-none">
+          <Popover.Popup
+            finalFocus={(closeType) => closeType === "keyboard"}
+            className="cds-popover mare-plus-popover w-[228px] overflow-hidden rounded-[12px] p-1.5 outline-none"
+          >
             {showCommands ? (
               <div className="flex flex-col">
                 <button

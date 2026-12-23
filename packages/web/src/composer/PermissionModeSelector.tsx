@@ -239,7 +239,7 @@ export function PermissionModeSelector({
         aria-label={`Permission mode: ${activeLabel}`}
         title={activeLabel}
         data-bypass-mode={activeIsBypass ? "true" : undefined}
-        className={`cds-chin-trigger inline-flex min-w-0 max-w-full items-center overflow-hidden rounded-[6px] bg-transparent px-1.5 py-0.5 text-[12.5px] leading-[18px] font-normal transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--cds-fill-accent)] disabled:pointer-events-none disabled:opacity-45 ${
+        className={`cds-chin-trigger inline-flex min-w-0 max-w-full items-center overflow-hidden rounded-[6px] bg-transparent px-1.5 py-0.5 text-[12.5px] leading-[18px] font-normal outline-none transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--cds-fill-accent)] disabled:pointer-events-none disabled:opacity-45 ${
           activeIsBypass
             ? "text-[var(--cds-text-danger,#d03b3b)] hover:bg-[color-mix(in_srgb,var(--cds-text-danger,#d03b3b)_10%,transparent)] hover:text-[var(--cds-text-danger,#d03b3b)] data-[popup-open]:bg-[color-mix(in_srgb,var(--cds-text-danger,#d03b3b)_10%,transparent)] data-[popup-open]:text-[var(--cds-text-danger,#d03b3b)]"
             : "text-[var(--cds-text-secondary)] hover:bg-[var(--cds-alpha-1)] hover:text-[var(--cds-text-primary)] data-[popup-open]:bg-[var(--cds-alpha-1)] data-[popup-open]:text-[var(--cds-text-primary)]"
@@ -255,7 +255,10 @@ export function PermissionModeSelector({
           sideOffset={6}
           className="z-50"
         >
-          <Popover.Popup className="cds-popover w-[264px] rounded-[12px] p-1.5 text-xs outline-none">
+          <Popover.Popup
+            finalFocus={(closeType) => closeType === "keyboard"}
+            className="cds-popover w-[264px] rounded-[12px] p-1.5 text-xs outline-none"
+          >
             <div className="select-none px-2.5 pt-1 pb-1 text-[12px] leading-[16px] font-normal text-[var(--cds-text-muted)]">
               Mode
             </div>

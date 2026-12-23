@@ -421,7 +421,7 @@ export function ContextUsagePopover({
               {...tooltipProps}
               type="button"
               aria-label={metrics.tooltip}
-              className={`cds-chin-trigger inline-flex h-[24px] w-[24px] shrink-0 items-center justify-center rounded-[6px] px-0 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--cds-fill-accent)] ${
+              className={`cds-chin-trigger inline-flex h-[24px] w-[24px] shrink-0 items-center justify-center rounded-[6px] px-0 outline-none transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--cds-fill-accent)] ${
                 open
                   ? "bg-[var(--cds-alpha-2)]"
                   : "hover:bg-[var(--cds-alpha-1)]"
@@ -482,7 +482,10 @@ export function ContextUsagePopover({
           sideOffset={6}
           className="z-50"
         >
-          <Popover.Popup className="cds-popover w-[296px] rounded-[10px] p-2.5 text-xs outline-none">
+          <Popover.Popup
+            finalFocus={(closeType) => closeType === "keyboard"}
+            className="cds-popover w-[296px] rounded-[10px] p-2.5 text-xs outline-none"
+          >
             {/* Section 1: Current Context Window Occupancy */}
             <div className="flex items-center justify-between gap-2 text-[12px] leading-[16px]">
               <span className="font-normal text-[var(--cds-text-muted)]">

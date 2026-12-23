@@ -294,7 +294,9 @@ export function ModelSelectorEffort({
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (disabled || event.button !== 0) return;
     const target = event.currentTarget;
-    target.focus({ preventScroll: true });
+    if (event.pointerType !== "mouse") {
+      target.focus({ preventScroll: true });
+    }
     target.setPointerCapture(event.pointerId);
 
     const rect = target.getBoundingClientRect();
@@ -388,7 +390,7 @@ export function ModelSelectorEffort({
         aria-label={`Reasoning effort: ${activeMeta.label}`}
         title={`Reasoning effort: ${activeMeta.label}`}
         style={{ color: getEffortLabelColor(active) }}
-        className="cds-chin-trigger inline-flex shrink-0 items-center whitespace-nowrap rounded-[6px] bg-transparent px-1.5 py-0.5 text-[12.5px] leading-[18px] font-normal transition-colors duration-200 hover:bg-[var(--cds-alpha-1)] data-[popup-open]:bg-[var(--cds-alpha-1)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--cds-fill-accent)] disabled:pointer-events-none disabled:opacity-45"
+        className="cds-chin-trigger inline-flex shrink-0 items-center whitespace-nowrap rounded-[6px] bg-transparent px-1.5 py-0.5 text-[12.5px] leading-[18px] font-normal outline-none transition-colors duration-200 hover:bg-[var(--cds-alpha-1)] data-[popup-open]:bg-[var(--cds-alpha-1)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--cds-fill-accent)] disabled:pointer-events-none disabled:opacity-45"
       >
         <span
           key={swapTick > 0 ? `${active}-${swapTick}` : "initial"}
@@ -405,7 +407,10 @@ export function ModelSelectorEffort({
           sideOffset={6}
           className="z-50"
         >
-          <Popover.Popup className="cds-popover w-[252px] rounded-[12px] p-2.5 text-xs outline-none">
+          <Popover.Popup
+            finalFocus={(closeType) => closeType === "keyboard"}
+            className="cds-popover w-[252px] rounded-[12px] p-2.5 text-xs outline-none"
+          >
             {/* Header row */}
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <span className="text-[12px] font-normal text-[var(--cds-text-primary)]">

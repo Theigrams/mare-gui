@@ -49,57 +49,6 @@ function formatFallbackModelRef(ref: string): string {
   return slashIdx >= 0 ? ref.slice(slashIdx + 1) : ref;
 }
 
-/**
- * Concise 1-line model subtitle inferred from family & capabilities.
- */
-function inferModelSubtitle(model: ModelInfo): string {
-  const haystack = `${model.name} ${model.modelId}`.toLowerCase();
-
-  if (haystack.includes("opus")) {
-    return "Most capable for ambitious work";
-  }
-  if (
-    haystack.includes("astra") ||
-    haystack.includes("carbon") ||
-    haystack.includes("k3") ||
-    /\bo[134](?:\b|-)/.test(haystack) ||
-    (haystack.includes("deepseek") &&
-      (haystack.includes("r1") || haystack.includes("reason")))
-  ) {
-    return "For your toughest challenges";
-  }
-  if (haystack.includes("haiku") || haystack.includes("mini")) {
-    return "Fastest for quick answers";
-  }
-  if (haystack.includes("flash") && haystack.includes("deepseek")) {
-    return "Fastest for quick answers";
-  }
-  if (haystack.includes("sonnet") || haystack.includes("flash")) {
-    return "Most efficient for everyday tasks";
-  }
-  if (haystack.includes("codex")) {
-    return "Built for agentic coding tasks";
-  }
-  if (
-    haystack.includes("gpt-5") ||
-    haystack.includes("gpt-6") ||
-    haystack.includes("glm-5") ||
-    haystack.includes("gemini")
-  ) {
-    return "Most capable for ambitious work";
-  }
-  if (haystack.includes("gpt-4")) {
-    return "Most efficient for everyday tasks";
-  }
-  if (haystack.includes("faux") || haystack.includes("mock")) {
-    return "Local deterministic test model";
-  }
-  if (model.reasoning) {
-    return "For your toughest challenges";
-  }
-  return "Most efficient for everyday tasks";
-}
-
 function isTypingElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   return (
@@ -111,8 +60,8 @@ function isTypingElement(target: EventTarget | null): boolean {
 }
 
 /**
- * `Model` trigger & flat popover (`w-[264px]`, `rounded-[12px]`, `sideOffset={6}`,
- * regular 400 weight, blue active checkmark without heavy gray active pill, `1..9` shortcuts,
+ * `Model` trigger & flat popover (`w-[248px]`, `rounded-[12px]`, `sideOffset={6}`,
+ * crisp single-line model rows with regular 400 weight, blue active checkmark, `1..9` shortcuts,
  * ready models first with unavailable models tucked behind a collapsed footer disclosure).
  */
 export function ModelSelector({
@@ -170,8 +119,7 @@ export function ModelSelector({
     (m: ModelInfo, q: string) =>
       m.name.toLowerCase().includes(q) ||
       m.provider.toLowerCase().includes(q) ||
-      m.modelId.toLowerCase().includes(q) ||
-      inferModelSubtitle(m).toLowerCase().includes(q),
+      m.modelId.toLowerCase().includes(q),
     [],
   );
 
@@ -227,7 +175,6 @@ export function ModelSelector({
     const selected = model.ref === active?.ref;
     const usable = isModelUsable(model);
     const reason = model.unavailableReason ?? model.readyReason;
-    const subtitle = !usable && reason ? reason : inferModelSubtitle(model);
     const hasDefaultMarker = /\(default\)\s*$/i.test(model.name);
     const displayName = hasDefaultMarker
       ? model.name.replace(/\s*\(default\)\s*$/i, "")
@@ -238,39 +185,29 @@ export function ModelSelector({
         key={model.ref}
         type="button"
         disabled={!usable}
+        title={!usable && reason ? `${displayName} — ${reason}` : displayName}
         aria-pressed={usable ? selected : undefined}
         data-selected={selected ? "true" : undefined}
         onClick={() => void handleChoose(model)}
-        className={`flex w-full items-start justify-between gap-2 rounded-[8px] bg-transparent px-2.5 py-1.5 text-left outline-none transition-colors ${
+        className={`flex w-full items-center justify-between gap-2 rounded-[7px] bg-transparent px-2.5 py-[5px] text-left outline-none transition-colors ${
           usable
             ? "cursor-pointer hover:bg-[var(--cds-alpha-1)] focus-visible:bg-[var(--cds-alpha-1)] data-[highlighted]:bg-[var(--cds-alpha-1)]"
             : "cursor-not-allowed opacity-55"
         }`}
       >
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <span className="truncate text-[13px] leading-[18px] font-normal text-[var(--cds-text-primary)]">
-              {displayName}
+        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+          <span className="truncate text-[13px] leading-[18px] font-normal text-[var(--cds-text-primary)]">
+            {displayName}
+          </span>
+          {hasDefaultMarker && (
+            <span className="shrink-0 rounded-[5px] bg-[var(--cds-alpha-1)] px-1.5 py-0.5 text-[11px] leading-[14px] font-normal text-[var(--cds-text-muted)]">
+              Default
             </span>
-            {hasDefaultMarker && (
-              <span className="shrink-0 rounded-[5px] bg-[var(--cds-alpha-1)] px-1.5 py-0.5 text-[11px] leading-[14px] font-normal text-[var(--cds-text-muted)]">
-                Default
-              </span>
-            )}
-          </div>
-          <div
-            className={`mt-0.5 truncate text-[12px] leading-[16px] font-normal ${
-              !usable && reason
-                ? "text-[var(--cds-text-warning)]"
-                : "text-[var(--cds-text-muted)]"
-            }`}
-          >
-            {subtitle}
-          </div>
+          )}
         </div>
 
         {usable && (
-          <span className="flex shrink-0 items-center justify-end gap-1.5 pt-[2px]">
+          <span className="flex shrink-0 items-center justify-end gap-1.5">
             {selected && (
               <Check
                 className="h-3.5 w-3.5 text-[var(--cds-check-blue,#2c84db)]"
@@ -295,7 +232,7 @@ export function ModelSelector({
         disabled={disabled}
         aria-label={`Model: ${triggerLabel}`}
         title={triggerLabel}
-        className="cds-chin-trigger inline-flex min-w-0 max-w-[180px] items-center overflow-hidden rounded-[6px] bg-transparent px-1.5 py-0.5 text-[12.5px] leading-[18px] font-normal text-[var(--cds-text-primary)] transition-colors hover:bg-[var(--cds-alpha-1)] data-[popup-open]:bg-[var(--cds-alpha-1)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--cds-fill-accent)] disabled:pointer-events-none disabled:opacity-45"
+        className="cds-chin-trigger inline-flex min-w-0 max-w-[180px] items-center overflow-hidden rounded-[6px] bg-transparent px-1.5 py-0.5 text-[12.5px] leading-[18px] font-normal text-[var(--cds-text-primary)] outline-none transition-colors hover:bg-[var(--cds-alpha-1)] data-[popup-open]:bg-[var(--cds-alpha-1)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--cds-fill-accent)] disabled:pointer-events-none disabled:opacity-45"
       >
         <span
           key={
@@ -314,7 +251,10 @@ export function ModelSelector({
           sideOffset={6}
           className="z-50"
         >
-          <Popover.Popup className="cds-popover w-[264px] overflow-hidden rounded-[12px] p-1.5 text-xs outline-none">
+          <Popover.Popup
+            finalFocus={(closeType) => closeType === "keyboard"}
+            className="cds-popover w-[248px] overflow-hidden rounded-[12px] p-1.5 text-xs outline-none"
+          >
             {showSearch && (
               <div className="mb-1 flex h-[28px] items-center gap-1.5 border-b border-[var(--cds-border)] px-2">
                 <Search className="h-3 w-3 shrink-0 text-[var(--cds-text-muted)]" />
@@ -328,7 +268,7 @@ export function ModelSelector({
               </div>
             )}
 
-            <div className="max-h-[340px] overflow-y-auto">
+            <div className="mare-model-list max-h-[320px] overflow-y-auto">
               {models.length === 0 ? (
                 <div className="px-2.5 py-3 text-center text-[12px] font-normal text-[var(--cds-text-muted)]">
                   Loading available models…
