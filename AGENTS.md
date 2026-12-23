@@ -1,39 +1,56 @@
 # AGENTS.md — `mare-gui` Repository Guidelines
 
-This repository is the standalone React 19 + Vite 8 + Tailwind CSS v4 + Electron desktop & Web Gateway frontend for local `mare 1.0.0` (`/Users/theigrams/.local/bin/mare`, source at `../mare`).
+`mare-gui` is an unofficial open-source **React 19 + Vite 8 + Tailwind CSS v4 + Electron** desktop and loopback Web Gateway frontend for [`signalridge/mare`](https://github.com/signalridge/mare) (`1.2.2`, JSON-RPC `3.2`).
 
-## 1. Multi-Agent Workflow (Read `docs/AGENT_WORKFLOW.md` for full playbook)
+## 1. Workspace Layout (6 Workspaces)
 
-- **Keep the main coordinator lean**: Do not edit large code slices directly in the main conversation. Delegate implementation to persistent, domain-specialized **Gemini 4 Neon (High)** Swarm workers with **strictly disjoint file ownership**, and keep them parked in `waiting` (never `kill` as a pause) so subsequent follow-ups reuse their warm context:
-  - `composer`: `packages/web/src/composer/*`
-  - `cds-shell`: `packages/web/src/layout/*`, `packages/web/src/sidebar/*`, `packages/web/src/command-palette/*`
-  - `conversation`: `packages/web/src/conversation/*`, `packages/web/src/preview/FilesPreviewView.tsx`, `packages/web/src/preview/markdownFilePreview.*`
-  - `protocol`: `packages/contracts/*`, `packages/protocol/*`, `packages/web/src/store/*`, `packages/web/src/settings/*`, `packages/web/src/app/App*.tsx`
-  - `desktop`: `apps/desktop/*`, `packages/web/server/*`, `packages/web/public/*`, `packages/web/index.html`, `packages/web/src/preview/TerminalView.tsx`, `packages/web/src/app/desktopBridge.ts`
-  - `changes`: `packages/changes/*`, `packages/web/src/diff-panel/*`
-  - `verifier`: read-only build, test, preload audit, and Chrome visual verification
-- **External Dual Codex QA** (reuse existing Codex threads via `send_message` / `--resume`):
-  - **GPT-6.1 Terra** (`gpt-6.1-terra`): live macOS GUI & **visual screenshot comparison** against `Claude 3P.app` (`local.theigrams.claude-3p`).
-  - **GPT-6.2 Sol** (`gpt-6.2-sol`, `--read-only`): deep codebase & diff re-audit.
-- **Live UX & Visual Review Delivery (`docs/TESTING_PLAYBOOK.md`)**: Every live `Mare.app` inspection (P01–P10 probes) MUST produce a user-facing Markdown Artifact report (`<ArtifactDir>/mare_gui_ux_review_r<N>.md`) with real UI screenshots copied into the conversation artifact directory, visually verified via `read_file`, and embedded inline / in carousels (priority table → `B-*` bugs → `V-*` visual → `U-*` UI → `F-*` workflow → verified highlights → teardown). Do NOT dump text-only UI reviews in chat.
-- **Triage Gate (`Frequency × Severity > 60`)**:
-  - Score issues and exposed engine settings on Frequency (`1–10`) × Severity/Importance (`1–10`) for single-user macOS Electron desktop usage.
-  - Fix/include ONLY items strictly **> 60** (`>= 61`); archive **≤ 60** items into `docs/KNOWN_ISSUES_BACKLOG.md` without fixing.
+- `packages/contracts` (`@mare-gui/contracts`): Frozen TypeScript contracts shared across UI, protocol, host, web gateway, and desktop preload.
+- `packages/protocol` (`@mare-gui/protocol`): JSON-RPC 2.0 / RPC 3.2 client, WS & Electron IPC transports, 3-mode stream recovery (`live`, `replay`, `baseline`), and UTF-8 byte-offset delta splicing.
+- `packages/changes` (`@mare-gui/changes`): Read-only Git `ChangesSource` (fixed-argv `git`, canonical path/symlink guard, binary & size truncation, Unified/Split diff parser).
+- `packages/host` (`@mare-gui/host`): Shared Node host layer consumed by both `apps/desktop` and `packages/web/server` (`mare-host.ts`, `terminal-pty.ts`, `workspace-fs.ts`, `terminal-runner.ts`, `rpc-workspace-auth.ts`).
+- `packages/web` (`@mare-gui/web`): React UI (`src/`) and loopback HTTP/WS gateway (`server/`).
+- `apps/desktop` (`@mare-gui/desktop`): Electron Main process, sandboxed preload, macOS app menu, and `.app` launch/packaging scripts (`scripts/`).
 
-## 2. Hard Technical & Design Invariants
+## 2. Hard Technical & Security Invariants
 
-- **Electron Sandboxed Preload**: `apps/desktop/src/preload.ts` MUST NEVER import any Node built-in modules (`node:os`, `node:fs`, `node:path`, etc.). After every desktop build, verify `grep -n "require(" apps/desktop/dist/preload.cjs` ONLY prints `require("electron")`.
-- **PTY Lockstep & Zero Native Addons**: Keep `apps/desktop/src/terminal-pty.ts` and `packages/web/server/terminal-pty.ts` byte-identical (`diff -u` empty). Do not add native C++ addons like `node-pty`.
-- **Claude 3P (`2.42304.2`) Parity**: Follow `docs/STYLE_AUDIT_AND_DESIGN_SPEC.md` and `docs/DESIGN_SYSTEM.md`. Keep regular `400` weight on menus/filenames, warm paper/terracotta CDS palette, and `Transcript view` (`Normal` / `Thinking` / `Verbose`). Do NOT reintroduce `Comfortable` density toggling.
-- **Verification Before Every Commit**:
-  1. `npm run typecheck && npm run build && npm test && git diff --check` (0 errors across all 5 workspaces).
-  2. Verify `apps/desktop/dist/preload.cjs` when desktop code changes.
-  3. Visually inspect UI changes in headless Chrome (`deviceScaleFactor: 2`, 0 console/page/HTTP errors) and keep all scratch scripts/screenshots outside this git repo.
+1. **Electron Sandboxed Preload**:
+   - `apps/desktop/src/preload.ts` MUST NEVER import any Node built-in modules (`node:os`, `node:fs`, `node:path`, etc.).
+   - After every desktop build, verify `grep -n "require(" apps/desktop/dist/preload.cjs` ONLY prints `require("electron")`.
+2. **Zero Native C++ Addons**:
+   - Do not add native C++ dependencies (such as `node-pty` or `better-sqlite3`).
+   - Keep the pure-Node + POSIX PTY terminal implementation in `@mare-gui/host` (`packages/host/src/terminal-pty.ts`) and keep shell fallbacks cross-platform (`/bin/zsh` -> `/bin/bash` -> `/bin/sh`).
+3. **Single Shared Host Layer (`@mare-gui/host`)**:
+   - Do not re-duplicate host utilities (`mare-host`, `terminal-pty`, `workspace-fs`, `terminal-runner`, `rpc-workspace-auth`) between `apps/desktop/src/` and `packages/web/server/`. Put shared Node host logic in `packages/host/src/` and import it from both runtimes.
+4. **Token Isolation & Loopback Security**:
+   - Never pass `mare` Bearer tokens into the browser or Electron renderer. Electron Main owns the upstream WebSocket and token; the Web Gateway injects `Authorization: Bearer` server-side after validating `Host`, `Origin`, and `Sec-Fetch-Site`.
+   - Every Electron IPC handler must validate `event.senderFrame` and authorize workspace roots via correlated RPC discovery (`CorrelatedWorkspaceAuthorizer`).
+   - Honor `process.env.XDG_CONFIG_HOME` before falling back to `~/.config/mare`.
+5. **Design System & Typography Discipline**:
+   - Follow [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md): warm paper/terracotta palette, `compact` density tokens (`--cds-*` and `--mare-*`), regular `400` weight on menus/filenames, and `Transcript view` (`Normal` / `Thinking` / `Verbose`).
+   - Ship only open-source SIL OFL variable fonts (`@fontsource-variable/inter` + `@fontsource-variable/newsreader`). Never commit proprietary or user-local font files — optional overrides live strictly in gitignored `packages/web/src/styles/local-fonts.css` and `packages/web/src/assets/custom-fonts/` (see [docs/CUSTOM_FONTS.md](docs/CUSTOM_FONTS.md)).
 
-## 3. Key Reference Docs
+## 3. Verification Commands
 
-- Workflow Playbook: `docs/AGENT_WORKFLOW.md`
-- Testing & Bug-Hunting Playbook: `docs/TESTING_PLAYBOOK.md`
-- Backlog (Score ≤ 60, record only): `docs/KNOWN_ISSUES_BACKLOG.md`
-- Style Spec & Design System: `docs/STYLE_AUDIT_AND_DESIGN_SPEC.md`, `docs/DESIGN_SYSTEM.md`
-- Daily Worklogs: `docs/WORKLOG_*.md`
+Run before every commit or pull request:
+
+```bash
+npm run typecheck
+npm run build
+node --check apps/desktop/scripts/*.mjs
+grep -n 'require(' apps/desktop/dist/preload.cjs   # MUST ONLY show require("electron")
+npm test
+git diff --check
+```
+
+When testing against a local `mare` installation with `provider-faux.lua`:
+
+```bash
+MARE_REQUIRE_E2E=1 npm run test:e2e
+```
+
+## 4. Living Documentation
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Workspace boundaries, RPC 3.2 streaming/recovery, security model, and shared `@mare-gui/host` layer.
+- [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) — Color palette, compact density tokens, component classes, and variable typography.
+- [docs/CUSTOM_FONTS.md](docs/CUSTOM_FONTS.md) — Bundled SIL OFL fonts and gitignored local custom font overrides.
+- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) — Setup, workspace scripts, atomic commits, and pre-PR checklist.
