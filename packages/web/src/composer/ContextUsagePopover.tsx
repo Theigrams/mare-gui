@@ -278,7 +278,7 @@ export function resolveContextMetrics(
 }
 
 /**
- * 1:1 Claude 3P Context Window trigger & popover (`w-[296px]`, `rounded-[10px]`, `sideOffset={6}`):
+ * Context Window trigger & popover (`w-[296px]`, `rounded-[10px]`, `sideOffset={6}`):
  * - Top section: **Context window** occupancy (`Used` + `Free space` summing cleanly to 100% of `contextWindow`).
  * - Bottom section: **Session total** cumulative usage (`Input`, `Cache read`, `Output` summing to 100% of cumulative total).
  */

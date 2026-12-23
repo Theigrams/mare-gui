@@ -430,7 +430,7 @@ function makeWorkspace(
 
 describe("WorkspaceDirectoryPicker helpers & visibility", () => {
   it("formats workspace folder basenames cleanly across POSIX, Windows, trailing slashes, and empty values", () => {
-    expect(formatWorkspaceFolderName("/Users/alice/Desktop/CCH/mare-gui")).toBe(
+    expect(formatWorkspaceFolderName("/Users/alice/projects/mare-gui")).toBe(
       "mare-gui",
     );
     expect(formatWorkspaceFolderName("/Users/alice/LLM-Test///")).toBe(
@@ -446,8 +446,8 @@ describe("WorkspaceDirectoryPicker helpers & visibility", () => {
 
   it("deduplicates workspaces by normalized path and prepends an unregistered active currentPath", () => {
     const workspaces: WorkspaceRef[] = [
-      makeWorkspace("/Users/alice/Desktop/CCH/mare-gui"),
-      makeWorkspace("/Users/alice/Desktop/CCH/mare-gui/"),
+      makeWorkspace("/Users/alice/projects/mare-gui"),
+      makeWorkspace("/Users/alice/projects/mare-gui/"),
       makeWorkspace("/Users/alice/Desktop/LLM-Test"),
     ];
 
@@ -458,7 +458,7 @@ describe("WorkspaceDirectoryPicker helpers & visibility", () => {
 
     expect(entries.map((e) => e.normalizedPath)).toEqual([
       "/Users/alice/Desktop/Other-Repo",
-      "/Users/alice/Desktop/CCH/mare-gui",
+      "/Users/alice/projects/mare-gui",
       "/Users/alice/Desktop/LLM-Test",
     ]);
     expect(entries.map((e) => e.name)).toEqual([
@@ -469,13 +469,13 @@ describe("WorkspaceDirectoryPicker helpers & visibility", () => {
   });
 
   it("renders nothing when visible is false and renders the folder basename pill when visible is true", () => {
-    const workspaces = [makeWorkspace("/Users/alice/Desktop/CCH/mare-gui")];
+    const workspaces = [makeWorkspace("/Users/alice/projects/mare-gui")];
     const noop = async () => {};
 
     const hiddenHtml = renderToStaticMarkup(
       createElement(WorkspaceDirectoryPicker, {
         visible: false,
-        currentPath: "/Users/alice/Desktop/CCH/mare-gui",
+        currentPath: "/Users/alice/projects/mare-gui",
         workspaces,
         onSelectDirectory: noop,
       }),
@@ -485,7 +485,7 @@ describe("WorkspaceDirectoryPicker helpers & visibility", () => {
     const visibleHtml = renderToStaticMarkup(
       createElement(WorkspaceDirectoryPicker, {
         visible: true,
-        currentPath: "/Users/alice/Desktop/CCH/mare-gui",
+        currentPath: "/Users/alice/projects/mare-gui",
         workspaces,
         onSelectDirectory: noop,
       }),

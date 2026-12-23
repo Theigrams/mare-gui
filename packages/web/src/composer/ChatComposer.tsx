@@ -84,7 +84,7 @@ import {
   type ComposerWorkspacePickerProps,
 } from "./WorkspaceDirectoryPicker.js";
 
-/** Claude signature ringed-square Stop icon (16×16 circle 1.6px stroke + centered 5×5 square). */
+/** Ringed-square Stop icon (16×16 circle 1.6px stroke + centered 5×5 square). */
 function RingedStopIcon({ className = "h-4 w-4" }: { className?: string }) {
   return (
     <svg
@@ -119,7 +119,7 @@ export interface ComposerDockProps {
   branch?: string;
   /** Optional handler to open the native Add folder / workspace picker from the `+` menu. */
   onAddWorkspace?: () => void;
-  /** Optional Claude 3P-style working directory pill shown above the composer on new/empty sessions. */
+  /** Optional working directory pill shown above the composer on new/empty sessions. */
   workspacePicker?: ComposerWorkspacePickerProps;
   /** Optional explicit connection state override (falls back to MareAppController when mounted inside provider). */
   connectionState?: ConnectionState;
@@ -1183,7 +1183,7 @@ export function ChatComposer({
       data-composer-popover-open={anyPopoverOpen ? "true" : "false"}
       className="relative mx-auto w-full max-w-[var(--cds-transcript-max-width,var(--mare-composer-max-w,780px))] px-6 pt-0 pb-2"
     >
-      {/* Claude 3P-style working directory pill above top-left of composer on new/empty sessions */}
+      {/* Working directory pill above top-left of composer on new/empty sessions */}
       {workspacePicker && (
         <WorkspaceDirectoryPicker
           {...workspacePicker}
@@ -1203,7 +1203,7 @@ export function ChatComposer({
         )}
       </AnimatePresence>
 
-      {/* Ultra-clean single-row elevated input box matching Claude 3P Code View (38px single-line) */}
+      {/* Single-row elevated input box (38px single-line) */}
       <div
         data-cds="ChatComposer"
         data-drag-over={isDragOver ? "true" : "false"}

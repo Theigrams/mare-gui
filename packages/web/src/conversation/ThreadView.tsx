@@ -427,7 +427,7 @@ const SystemBanner = memo(function SystemBanner({
 });
 
 /* --------------------------------------------------------------------------
- * Claude 3P Code View Empty State
+ * Thread Empty State
  * -------------------------------------------------------------------------- */
 
 const STARTER_SUGGESTIONS = [
@@ -1603,7 +1603,7 @@ export function ThreadView({
         onSelectTurn={handleSelectTurn}
       />
 
-      {/* Discreet Claude 3P compact chevron scroll-to-bottom button (z-10 below composer popovers; hidden when popover open) */}
+      {/* Discreet compact chevron scroll-to-bottom button (z-10 below composer popovers; hidden when popover open) */}
       {showJumpButton && !composerPopoverOpen && (
         <div className="pointer-events-none absolute inset-x-0 bottom-2.5 z-10 flex justify-center">
           <button

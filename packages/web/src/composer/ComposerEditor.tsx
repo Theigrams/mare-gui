@@ -251,7 +251,7 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
             }
           }
 
-          // Shift+Tab cycles safe permission modes (Claude Code / Claude 3P convention).
+          // Shift+Tab cycles safe permission modes.
           if (
             event.key === "Tab" &&
             event.shiftKey &&

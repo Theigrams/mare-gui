@@ -202,7 +202,7 @@ const BASH_PREFIX_COMMANDS = new Set([
 ]);
 
 /**
- * Synchronous, Claude 3P-aligned Bash/Shell command syntax highlighter.
+ * Synchronous Bash/Shell command syntax highlighter.
  * Highlights command names (including `/usr/bin/...` paths and external binaries
  * like `find`, `ls`, `du`, `grep`, `git`), single/double-quoted strings,
  * `$VAR`/`${VAR}` expansions, shell keywords, pipes/redirects, standalone numbers,

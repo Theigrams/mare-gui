@@ -73,7 +73,7 @@ function titleCaseWord(raw: string): string {
 }
 
 /**
- * Convert raw Mare permission mode metadata into friendly, Claude 3P-aligned copy
+ * Convert raw Mare permission mode metadata into concise user-facing copy
  * without shouting ALL-CAPS tokens (`FULL` / `READ` / `AUTO`).
  */
 export function formatPermissionLabel(mode?: PermissionModeInfo): string {
@@ -174,7 +174,7 @@ function isTypingElement(target: EventTarget | null): boolean {
 }
 
 /**
- * 1:1 Claude 3P `Mode` trigger & popover (`w-[236px]`, `rounded-[10px]`, `sideOffset={6}`,
+ * `Mode` trigger & popover (`w-[236px]`, `rounded-[10px]`, `sideOffset={6}`,
  * no row icons, blue checkmarks, 1..9 quick shortcuts).
  */
 export function PermissionModeSelector({

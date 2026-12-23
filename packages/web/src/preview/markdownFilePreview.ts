@@ -538,8 +538,8 @@ const BFS_SKIPPED_DIRS = new Set([
 
 /**
  * Returns the parent directory of `workspaceRoot` ONLY when it is a safe
- * workspace-container directory (e.g. `/Users/alice/Desktop/CCH` for
- * `/Users/alice/Desktop/CCH/mare-gui`), never `/` or `/Users/<user>/Desktop`.
+ * workspace-container directory (e.g. `/Users/alice/projects/umbrella` for
+ * `/Users/alice/projects/umbrella/mare-gui`), never `/` or `/Users/<user>/Desktop`.
  */
 export function getSafeParentForSiblingLookup(
   workspaceRoot: string | null | undefined,

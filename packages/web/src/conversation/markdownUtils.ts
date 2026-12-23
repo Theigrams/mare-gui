@@ -700,7 +700,7 @@ export function splitStreamingMarkdownBlocks(
 }
 
 /* --------------------------------------------------------------------------
- * Code-Safe LaTeX Preprocessor (Claude 3P `/*claude-3p:math*\/` Parity)
+ * Code-Safe LaTeX Preprocessor
  * -------------------------------------------------------------------------- */
 
 const MAX_INLINE_MATH_CHARS = 1024;
@@ -727,7 +727,7 @@ const HAS_MATH_SYNTAX = /[\\^{}=<>|!+_()*/:,'~-]/;
 
 /**
  * Validates whether a single-dollar `$...$` inner span should be rendered as
- * inline LaTeX math (mirroring Claude 3P.app's `/*claude-3p:math*\/` guard).
+ * inline LaTeX math.
  * Allows CJK-adjacent formulas (`公差$\varepsilon_{wp}=3.0$`, `一条$G^2$分段曲线`)
  * while rejecting currency (`$5.28`, `$0.17`), shell variables (`$HOME`, `$PATH`),
  * and prose spans.
@@ -1021,7 +1021,7 @@ function preprocessProseSegment(segment: string): string {
 }
 
 /**
- * Code-safe LaTeX math preprocessor matching Claude 3P.app (`inlineMath` patch):
+ * Code-safe LaTeX math preprocessor:
  * - Skips fenced code blocks (except ` ```math ` / `~~~math` which become `$$...$$`),
  *   4-space/tab indented code blocks, and inline backtick spans
  * - Converts `\[...\]` -> `$$...$$` and `\(...\)` -> `$...$`
@@ -1324,7 +1324,7 @@ const DISALLOWED_PATH_CHARS = /[*?<>|"'`()[\]{};&$]/;
  * - Supports workspace-relative or absolute paths with a recognized file
  *   extension (`mare-gui/README.md`, `./src/app.ts:18`, `/Users/.../file.tsx:100`)
  * - Rejects bare directories (`mare/`), web URLs (`https://...`), shell
- *   commands (`npx @deepseek-ai/dsh web`), and dotted code identifiers (`events.subscribe`)
+ *   commands (`npx @example/demo-cli web`), and dotted code identifiers (`events.subscribe`)
  * - When `requirePathOrLine` is true (for inline `` `code` `` spans), requires
  *   either a `/` path separator or an explicit `:line` / `#L` suffix.
  */

@@ -111,7 +111,7 @@ export function dedupeWorkspaceDirectories(
 }
 
 /**
- * Claude 3P-style working directory pill docked directly above the top-left edge
+ * Working directory pill docked directly above the top-left edge
  * of the composer input box on new/empty sessions.
  */
 export function WorkspaceDirectoryPicker({

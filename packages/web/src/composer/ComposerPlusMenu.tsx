@@ -22,7 +22,7 @@ export interface ComposerPlusMenuProps {
 }
 
 /**
- * 1:1 Claude 3P `+` menu anchored cleanly above the composer input box (`sideOffset={52}`).
+ * `+` menu popover anchored above the composer input box (`sideOffset={52}`).
  */
 export function ComposerPlusMenu({
   slashCommands = [],

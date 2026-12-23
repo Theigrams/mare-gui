@@ -274,7 +274,7 @@ const SAMPLE_INLINE_PATCH = `--- a/packages/protocol/src/utf8-buffer.ts
  }`;
 
 export const FIXTURE_CONVERSATIONS: Record<string, ConversationView> = {
-  // Default Session 1: Clean everyday Claude 3P Code View matching real settled technical workflow
+  // Default Session 1: Everyday technical conversation fixture
   "sess-stream-check": {
     sessionId: "sess-stream-check",
     sessionEpoch: "epoch-001",

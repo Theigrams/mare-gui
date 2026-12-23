@@ -245,7 +245,7 @@ function pluralize(count: number, singular: string, plural: string): string {
 }
 
 /**
- * Formats a Claude 3P-style natural-language summary for a batch of tool calls
+ * Formats a natural-language summary for a batch of tool calls
  * (e.g. `"Ran 8 commands, read 3 files"`, `"Read 5 files"`, `"Listed 3 directories"`).
  */
 export function formatToolBatchSummary(tools: ToolCallItem[]): string {
@@ -496,7 +496,7 @@ function hasInlineDiffs(tool: ToolCallItem): boolean {
 }
 
 /**
- * Groups contiguous turn status items cleanly, matching Claude 3P:
+ * Groups contiguous turn status items cleanly:
  * - Consecutive file operations targeting the exact same path when editing/writing
  *   merge into a single `file_batch` row (e.g. `Edited app.ts · 3 ops +14 -3`).
  * - Consecutive pure shell commands (2+) batch into `shell_batch` (`Ran N commands`).

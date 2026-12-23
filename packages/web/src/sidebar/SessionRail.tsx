@@ -136,7 +136,7 @@ const THEME_OPTIONS: Array<{
   { value: "dark", label: "Dark", Icon: Moon },
 ];
 
-/** Iconic terracotta 12-ray spark mark matching Claude 3P's bottom-left rail footer. */
+/** Terracotta 12-ray spark mark for the bottom-left rail footer. */
 function TerracottaSparkIcon({ className }: { className?: string }) {
   const rays = Array.from({ length: 12 }, (_, idx) => idx * 30);
   return (
@@ -1395,7 +1395,7 @@ export function SessionRail({
                           )}
                         </CollapsibleTrigger>
 
-                        {/* Exact Claude 3P workspace actions: `+` (plus `Search` & `SlidersHorizontal` on first row only) */}
+                        {/* Workspace actions: `+` (plus `Search` & `SlidersHorizontal` on first row only) */}
                         <div className="flex shrink-0 items-center gap-0.5">
                           <Tooltip
                             content={`New session in ${workspace.name}`}

@@ -217,17 +217,17 @@ describe("resolveMarkdownRelativeLink", () => {
 
 describe("buildFallbackFileCandidates & isFileNotFoundError", () => {
   it("walks upward strictly within repo scope (max 2 levels) and never probes user container/home dirs", () => {
-    const root = "/Users/theigrams/Desktop/CCH/mare-gui/apps/desktop";
+    const root = "/Users/alice/projects/umbrella/mare-gui/apps/desktop";
     const target = `${root}/packages/web/src/store/liveController.ts`;
     const candidates = buildFallbackFileCandidates(target, root);
 
     expect(candidates).toEqual([
-      "/Users/theigrams/Desktop/CCH/mare-gui/apps/packages/web/src/store/liveController.ts",
-      "/Users/theigrams/Desktop/CCH/mare-gui/packages/web/src/store/liveController.ts",
+      "/Users/alice/projects/umbrella/mare-gui/apps/packages/web/src/store/liveController.ts",
+      "/Users/alice/projects/umbrella/mare-gui/packages/web/src/store/liveController.ts",
     ]);
 
-    // Never probes `/Users/theigrams/Desktop/...`, `/Users/theigrams/...`, or `/Users/...`
-    const shallowRoot = "/Users/theigrams/Desktop/CCH";
+    // Never probes `/Users/alice/projects/...`, `/Users/alice/...`, or `/Users/...`
+    const shallowRoot = "/Users/alice/projects/umbrella";
     const shallowTarget = `${shallowRoot}/packages/web/src/store/liveController.ts`;
     const shallowCandidates = buildFallbackFileCandidates(
       shallowTarget,
@@ -237,7 +237,7 @@ describe("buildFallbackFileCandidates & isFileNotFoundError", () => {
   });
 
   it("disables fallback probing on explicit file-tree clicks and explicit absolute paths", () => {
-    const root = "/Users/theigrams/Desktop/CCH/mare-gui/apps/desktop";
+    const root = "/Users/alice/projects/umbrella/mare-gui/apps/desktop";
     const target = `${root}/packages/web/src/store/liveController.ts`;
     expect(buildFallbackFileCandidates(target, root, ["sub"], "tree")).toEqual(
       [],
@@ -248,7 +248,7 @@ describe("buildFallbackFileCandidates & isFileNotFoundError", () => {
   });
 
   it("appends non-hidden 1-level child directory candidates for umbrella workspaces", () => {
-    const root = "/Users/theigrams/Desktop/CCH";
+    const root = "/Users/alice/projects/umbrella";
     const target = `${root}/packages/web/src/store/liveController.ts`;
     const candidates = buildFallbackFileCandidates(target, root, [
       ".git",
@@ -258,10 +258,10 @@ describe("buildFallbackFileCandidates & isFileNotFoundError", () => {
     ]);
 
     expect(candidates).toContain(
-      "/Users/theigrams/Desktop/CCH/mare/packages/web/src/store/liveController.ts",
+      "/Users/alice/projects/umbrella/mare/packages/web/src/store/liveController.ts",
     );
     expect(candidates).toContain(
-      "/Users/theigrams/Desktop/CCH/mare-gui/packages/web/src/store/liveController.ts",
+      "/Users/alice/projects/umbrella/mare-gui/packages/web/src/store/liveController.ts",
     );
     expect(candidates.some((c) => c.includes("/.git/"))).toBe(false);
     expect(candidates.some((c) => c.includes("/node_modules/"))).toBe(false);
@@ -271,7 +271,7 @@ describe("buildFallbackFileCandidates & isFileNotFoundError", () => {
     expect(
       buildFallbackFileCandidates(
         "/Users/other/repo/README.md",
-        "/Users/theigrams/Desktop/CCH/mare-gui",
+        "/Users/alice/projects/umbrella/mare-gui",
         ["apps", "packages"],
       ),
     ).toEqual([]);
@@ -394,19 +394,19 @@ describe("Deep BFS fallback, sibling-repo fallback & calm error classification",
 
   it("builds sibling-repo candidates under safe parent container and refuses shallow user folders", () => {
     expect(
-      getSafeParentForSiblingLookup("/Users/alice/Desktop/CCH/mare-gui"),
-    ).toBe("/Users/alice/Desktop/CCH");
+      getSafeParentForSiblingLookup("/Users/alice/projects/umbrella/mare-gui"),
+    ).toBe("/Users/alice/projects/umbrella");
     expect(
-      getSafeParentForSiblingLookup("/Users/alice/Desktop/CCH"),
+      getSafeParentForSiblingLookup("/Users/alice/projects/umbrella"),
     ).toBeNull();
 
     const siblings = buildSiblingRepoCandidates(
-      "/Users/alice/Desktop/CCH/mare-gui/crates/mare-protocol/schema.json",
-      "/Users/alice/Desktop/CCH/mare-gui",
+      "/Users/alice/projects/umbrella/mare-gui/crates/mare-protocol/schema.json",
+      "/Users/alice/projects/umbrella/mare-gui",
       [".git", "mare-gui", "mare", "node_modules"],
     );
     expect(siblings).toEqual([
-      "/Users/alice/Desktop/CCH/mare/crates/mare-protocol/schema.json",
+      "/Users/alice/projects/umbrella/mare/crates/mare-protocol/schema.json",
     ]);
   });
 

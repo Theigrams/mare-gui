@@ -22,7 +22,7 @@ export function TooltipProvider({
 }
 
 /**
- * Shared Claude 3P inverted tooltip popup styling (`--cds-tooltip-bg` / `--cds-tooltip-fg`,
+ * Shared inverted tooltip popup styling (`--cds-tooltip-bg` / `--cds-tooltip-fg`,
  * `120ms ease-snap`, `scale-[0.98]`). Exported so composite triggers (e.g. Popover + Tooltip)
  * share the exact same appearance with zero drift.
  */

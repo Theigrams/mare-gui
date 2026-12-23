@@ -992,7 +992,7 @@ export function SettingsDialog({
                   </Tabs>
                 </div>
 
-                {/* Code appearance (Claude 3P-style side-by-side Light/Dark diff preview + code font + transcript width) */}
+                {/* Code appearance (side-by-side Light/Dark diff preview + code font + transcript width) */}
                 <div className="flex flex-col gap-3 pt-3">
                   <div className="flex items-center justify-between">
                     <div>

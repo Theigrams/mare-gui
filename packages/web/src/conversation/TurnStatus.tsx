@@ -458,7 +458,7 @@ export const ThinkingBlock = memo(function ThinkingBlock({
         </div>
       )}
 
-      {/* Full expanded reasoning drawer — 1:1 Claude 3P (14px Anthropic Sans italic, plain whitespace-pre-wrap, calm secondary-muted ink, no harsh red code pills or black headings) */}
+      {/* Full expanded reasoning drawer (14px sans italic, plain whitespace-pre-wrap, calm secondary-muted ink, no harsh red code pills or black headings) */}
       {hasText && (
         <div
           className={`grid transition-[grid-template-rows,opacity] duration-200 ease-[var(--cds-ease-expand,cubic-bezier(0.19,1,0.22,1))] ${
@@ -478,7 +478,7 @@ export const ThinkingBlock = memo(function ThinkingBlock({
 
 /* --------------------------------------------------------------------------
  * Tool Body Renderer (Syntax-Highlighted Bash, Numbered Highlighted Read, Generic)
- * Supports `embedded` mode (inside Claude 3P stacked card) & standalone card mode.
+ * Supports `embedded` mode (inside stacked card) & standalone card mode.
  * -------------------------------------------------------------------------- */
 
 const LONG_TOOL_LINE_THRESHOLD = 18;
@@ -513,7 +513,7 @@ const ToolDetailBody = memo(function ToolDetailBody({
   const category = getToolCategory(tool.name);
   const hljsApi = useHljs(Boolean(summary.isRead || tool.argumentsText));
 
-  // 1. Shell command syntax highlighting (Claude 3P synchronous Bash tokenizer)
+  // 1. Shell command syntax highlighting (synchronous Bash tokenizer)
   const shellCommand = summary.isShell ? summary.command ?? "" : "";
   const shellDisplayOutput = useMemo(() => {
     if (!summary.isShell || !tool.outputText) return "";
@@ -587,7 +587,7 @@ const ToolDetailBody = memo(function ToolDetailBody({
     ? "mare-syntax group/tooldetail relative overflow-hidden"
     : "mare-syntax mare-tool-card group/tooldetail relative overflow-hidden rounded-[8px] bg-[var(--cds-surface-1,#fcfcfb)]";
 
-  /* --- Variant A: Shell / Bash command + output (1:1 Claude 3P `ga` + `Q` + `Z`) --- */
+  /* --- Variant A: Shell / Bash command + output --- */
   if (summary.isShell) {
     const runningTail =
       isRunning && !outputExpanded
@@ -947,7 +947,7 @@ const ToolDetailBody = memo(function ToolDetailBody({
 });
 
 /* --------------------------------------------------------------------------
- * Individual Accordion Row Inside a Claude 3P Stacked Batch Card
+ * Individual Accordion Row Inside a Stacked Batch Card
  * -------------------------------------------------------------------------- */
 
 const BatchAccordionRow = memo(function BatchAccordionRow({
@@ -1462,7 +1462,7 @@ const FileOperationBatch = memo(function FileOperationBatch({
         )}
       </div>
 
-      {/* Flush full-width Claude 3P stacked card (zero left border/indent) */}
+      {/* Flush full-width stacked card (zero left border/indent) */}
       <div
         className={`grid transition-[grid-template-rows,opacity] duration-200 ease-[var(--cds-ease-expand,cubic-bezier(0.19,1,0.22,1))] ${
           expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
@@ -1493,7 +1493,7 @@ const FileOperationBatch = memo(function FileOperationBatch({
 
 /* --------------------------------------------------------------------------
  * Aggregated Exploration / Command Batch ("Read 5 files", "Ran 8 commands, read 3 files")
- * Renders as a clean flush full-width Claude 3P stacked accordion card.
+ * Renders as a clean flush full-width stacked accordion card.
  * -------------------------------------------------------------------------- */
 
 const ToolActivityBatch = memo(function ToolActivityBatch({
@@ -1573,7 +1573,7 @@ const ToolActivityBatch = memo(function ToolActivityBatch({
         />
       </button>
 
-      {/* Flush full-width Claude 3P stacked accordion card (ZERO left border/indent!) */}
+      {/* Flush full-width stacked accordion card (ZERO left border/indent!) */}
       <div
         className={`grid transition-[grid-template-rows,opacity] duration-200 ease-[var(--cds-ease-expand,cubic-bezier(0.19,1,0.22,1))] ${
           expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
@@ -1614,7 +1614,7 @@ export const TURN_PROCESS_COLLAPSE_THRESHOLD = 4;
 
 /**
  * Determines whether a `TurnStatus` block should collapse into a single summary
- * row (inspired by DSH `turn-process.ts` + Claude 3P):
+ * row:
  * - Only in `transcriptView === "normal"`
  * - Only when `entriesCount >= 4` (short 1–3 entry turns remain directly visible)
  * - Never while any item is still active (`streaming`/`pending`/`running`/`awaiting_approval`).

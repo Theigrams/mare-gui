@@ -24,7 +24,7 @@ export interface ComposerBarProps {
 
 /**
  * Sleek borderless single-row `ChatComposerChin` below the input box matching
- * Claude 3P Code View 1:1:
+ * Composer footer bar layout:
  * - Left: `+` menu popover + friendly plain permission mode text trigger
  * - Right: plain semibold Model name + plain Effort label + interactive blue circular Context Ring
  */

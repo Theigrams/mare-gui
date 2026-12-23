@@ -21,7 +21,7 @@ export interface QueuedMessagesProps {
 }
 
 /**
- * Claude 3P tucked QueuedMessages dock directly above ChatComposer.
+ * Tucked QueuedMessages dock directly above ChatComposer.
  * No verbose header bar — sleek single-line rows tucked behind the composer's top edge.
  * Editing uses an auto-sizing multi-line textarea (`⌘/Ctrl+Enter` or Save commits, `Esc` cancels).
  */

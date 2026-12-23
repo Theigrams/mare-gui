@@ -6,7 +6,7 @@ import { MessageActions } from "./MessageActions.js";
 
 /**
  * Iconic terracotta 12-ray spark mark rendered below the final settled
- * assistant message (matching Claude 3P Code View).
+ * assistant message.
  */
 export const ClaySparkMark = memo(function ClaySparkMark({
   size = 18,

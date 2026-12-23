@@ -50,7 +50,7 @@ function formatFallbackModelRef(ref: string): string {
 }
 
 /**
- * Concise 1-line Claude 3P-style model subtitle inferred from family & capabilities.
+ * Concise 1-line model subtitle inferred from family & capabilities.
  */
 function inferModelSubtitle(model: ModelInfo): string {
   const haystack = `${model.name} ${model.modelId}`.toLowerCase();
@@ -111,7 +111,7 @@ function isTypingElement(target: EventTarget | null): boolean {
 }
 
 /**
- * 1:1 Claude 3P `Model` trigger & flat popover (`w-[264px]`, `rounded-[12px]`, `sideOffset={6}`,
+ * `Model` trigger & flat popover (`w-[264px]`, `rounded-[12px]`, `sideOffset={6}`,
  * regular 400 weight, blue active checkmark without heavy gray active pill, `1..9` shortcuts,
  * ready models first with unavailable models tucked behind a collapsed footer disclosure).
  */
