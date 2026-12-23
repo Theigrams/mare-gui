@@ -8,6 +8,14 @@
 
 A standalone **React 19 + Vite 8 + Tailwind CSS v4** web interface and lightweight **Electron** desktop app for [`mare`](https://github.com/signalridge/mare) (`1.2.2`, JSON-RPC `3.2`).
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/preview-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/preview-light.png" />
+    <img alt="mare-gui workspace preview" src="docs/assets/preview-light.png" width="100%" />
+  </picture>
+</p>
+
 ## Key Features
 
 - **Electron Desktop App & Standalone `Mare.app` Packaging** — Native macOS `hiddenInset` titlebar, application menu, sandboxed preload (`contextIsolation: true`, `sandbox: true`), privileged `mare-gui://app` asset loading, and one-command self-contained `Mare.app` packaging (`npm run package:mac`).
@@ -20,6 +28,26 @@ A standalone **React 19 + Vite 8 + Tailwind CSS v4** web interface and lightweig
 - **Settings, API Keys & Config Access** — Configure provider API keys, preferred monospace code font, theme (Light / Dark / System), transcript detail level (`Normal` / `Thinking` / `Verbose`), and open `init.lua` directly from Settings (`XDG_CONFIG_HOME` aware).
 - **Auto-Generated Session Titles** — Ships a bundled, non-destructive Mare Lua plugin (`mare-gui-auto-title.lua`) that automatically names new sessions after the first completed reply with zero upstream `mare` changes. Installed safely into Mare's `user_plugins_dir` using a managed sentinel header (never overwrites user-customized files or `init.lua`), bundled inside `Mare.app`, configurable live in **Settings -> Workspace** (toggle + optional dedicated title model), and opt-out via `MARE_GUI_BUNDLED_PLUGINS=0`.
 - **Bundled SIL OFL Variable Typography + Optional Custom Fonts** — Ships with SIL OFL 1.1 **Inter Variable** and **Newsreader Variable** (supporting dark-mode optical weight adjustment), plus a zero-leak optional local font override hook (see [docs/CUSTOM_FONTS.md](docs/CUSTOM_FONTS.md)).
+
+## Screenshots
+
+### Light Theme — 3-Pane Workspace & Unified Git Diff
+
+Multi-workspace sidebar, rich Markdown and tool-call conversation thread with inline code and composer, and syntax-highlighted Unified Git Diff in the right-hand Workspace Changes panel.
+
+![Light theme 3-pane workspace with Unified Git Diff](docs/assets/preview-light.png)
+
+### Dark Theme — Session Overview & Tool Timeline
+
+Warm neutral dark canvas with optical variable-font weight adjustment, expanded tool-call accordion (`Read` / `Edit`), and the right-pane **Overview** card showing Context breakdown, single-line `Window` usage, session stats, and touched files.
+
+![Dark theme with expanded tool accordion and Session Overview](docs/assets/preview-dark.png)
+
+### Interactive Approvals, Structured Questions & Split Diff
+
+Docked tool approval card (`Deny` / `Allow for session` / `Allow once`), inline multi-choice question prompt, queued steer input, and expanded side-by-side Split Git Diff.
+
+![Interactive approval card, question prompt, and side-by-side Split Diff](docs/assets/preview-split-diff.png)
 
 ## Prerequisites
 
