@@ -3,6 +3,7 @@ import { constants as fsConstants, readFileSync, statSync } from "node:fs";
 import { access, readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
+import { syncBundledMarePlugins } from "./bundled-plugins.js";
 
 export type MareHostLifecycleState =
   | "idle"
@@ -52,6 +53,10 @@ export interface MareHostOptions {
   onUnexpectedExit?: (error: Error) => void;
   /** Optional sanitized logger (never receives tokens). */
   log?: (level: "info" | "warn" | "error", message: string) => void;
+  /** Optional directory containing bundled `mare-gui` Lua plugins (e.g. packaged `Mare.app/Contents/Resources/app/plugins`). */
+  bundledPluginsDir?: string;
+  /** Override whether bundled Mare Lua plugins are synced before spawn (defaults to `MARE_GUI_BUNDLED_PLUGINS !== "0"`). */
+  installBundledPlugins?: boolean;
 }
 
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "::1", "[::1]", "localhost"]);
@@ -583,6 +588,21 @@ export class MareHostManager {
     this.lastError = null;
     this.lastStderrTail = null;
     const env: NodeJS.ProcessEnv = { ...process.env, ...this.options.env };
+    const launchCwd = this.options.cwd ?? resolveLaunchCwd(env);
+
+    try {
+      await syncBundledMarePlugins({
+        env,
+        cwd: launchCwd,
+        bundledPluginsDir: this.options.bundledPluginsDir,
+        enabled: this.options.installBundledPlugins,
+        log: (level, message) => this.log(level, message),
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.log("warn", `Failed to sync bundled Mare plugins: ${msg}`);
+    }
+
     const bin = await resolveMareBinary(this.options.mareBin, env);
     this.lastMareBin = bin;
 
@@ -596,7 +616,7 @@ export class MareHostManager {
     this.log("info", `Spawning mare host (${bin} --web-listen 127.0.0.1:0 --no-web-ui)`);
 
     const child = spawn(bin, args, {
-      cwd: this.options.cwd ?? resolveLaunchCwd(env),
+      cwd: launchCwd,
       env,
       stdio: ["pipe", "pipe", "pipe"],
       windowsHide: true,

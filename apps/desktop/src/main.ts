@@ -97,6 +97,23 @@ function resolveAppIconPath(): string | null {
   return null;
 }
 
+function resolveDesktopBundledPluginsDir(): string | undefined {
+  const candidates = [
+    path.resolve(app.getAppPath(), "plugins"),
+    path.resolve(currentDir, "../plugins"),
+    path.resolve(currentDir, "../../../packages/host/plugins"),
+    ...(typeof process.resourcesPath === "string" && process.resourcesPath
+      ? [path.resolve(process.resourcesPath, "app/plugins")]
+      : []),
+  ];
+  for (const candidate of candidates) {
+    if (existsSync(path.join(candidate, "mare-gui-auto-title.lua"))) {
+      return candidate;
+    }
+  }
+  return undefined;
+}
+
 function loadAppIcon(iconPath: string | null = resolveAppIconPath()): NativeImage | undefined {
   if (!iconPath) return undefined;
   const img = nativeImage.createFromPath(iconPath);
@@ -306,8 +323,11 @@ export async function bootstrapDesktopApp(): Promise<void> {
 
   const launchCwd = resolveLaunchCwd();
 
+  const bundledPluginsDir = resolveDesktopBundledPluginsDir();
+
   const hostManager = new MareHostManager({
     cwd: launchCwd,
+    ...(bundledPluginsDir ? { bundledPluginsDir } : {}),
     onUnexpectedExit: (err) => {
       console.error(`[mare-desktop] ${err.message}`);
     },

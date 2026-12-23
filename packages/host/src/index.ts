@@ -1,3 +1,4 @@
+export * from "./bundled-plugins.js";
 export * from "./mare-host.js";
 export * from "./rpc-workspace-auth.js";
 export * from "./terminal-pty.js";
