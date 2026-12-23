@@ -32,7 +32,9 @@ const desktopRoot = path.resolve(scriptDir, "..");
 const repoRoot = path.resolve(desktopRoot, "..", "..");
 const distDir = path.join(desktopRoot, "dist");
 const webDistDir = path.join(repoRoot, "packages", "web", "dist");
+const hostPluginsDir = path.join(repoRoot, "packages", "host", "plugins");
 const assetsDir = path.join(desktopRoot, "assets");
+const AUTO_TITLE_PLUGIN_NAME = "mare-gui-auto-title.lua";
 
 function parseArgs(argv) {
   let outPath = null;
@@ -178,6 +180,15 @@ function assertRuntimeWsDependency(appDir, wsDestDir) {
   }
 }
 
+function assertBundledPlugins(appPluginsDir) {
+  const autoTitlePluginPath = path.join(appPluginsDir, AUTO_TITLE_PLUGIN_NAME);
+  if (!existsSync(autoTitlePluginPath)) {
+    throw new Error(
+      `Bundled Mare plugins copy is incomplete: missing ${autoTitlePluginPath}`,
+    );
+  }
+}
+
 function atomicReplaceAppBundle(sourceAppDir, targetAppPath) {
   const parentDir = path.dirname(targetAppPath);
   const baseName = path.basename(targetAppPath);
@@ -230,6 +241,7 @@ function main() {
   const mainBundlePath = path.join(distDir, "main.mjs");
   const preloadBundlePath = path.join(distDir, "preload.cjs");
   const webIndexPath = path.join(webDistDir, "index.html");
+  const autoTitlePluginSrcPath = path.join(hostPluginsDir, AUTO_TITLE_PLUGIN_NAME);
   const iconIcnsPath = path.join(assetsDir, ICON_ICNS_NAME);
   const iconPngPath = path.join(assetsDir, ICON_PNG_NAME);
 
@@ -237,6 +249,7 @@ function main() {
     ["Desktop main bundle", mainBundlePath],
     ["Desktop preload bundle", preloadBundlePath],
     ["Web dist index.html", webIndexPath],
+    ["Bundled auto-title plugin", autoTitlePluginSrcPath],
     ["App icon (.icns)", iconIcnsPath],
     ["App icon (.png)", iconPngPath],
   ]) {
@@ -291,6 +304,7 @@ function main() {
     const appDistDir = path.join(appDir, "dist");
     const appAssetsDir = path.join(appDir, "assets");
     const appWebDistDir = path.join(appDir, "web-dist");
+    const appPluginsDir = path.join(appDir, "plugins");
     mkdirSync(appDistDir, { recursive: true });
     mkdirSync(appAssetsDir, { recursive: true });
 
@@ -314,6 +328,8 @@ function main() {
     copyFileSync(preloadBundlePath, path.join(appDistDir, "preload.cjs"));
     copyFileSync(iconPngPath, path.join(appAssetsDir, ICON_PNG_NAME));
     cpSync(webDistDir, appWebDistDir, { recursive: true });
+    cpSync(hostPluginsDir, appPluginsDir, { recursive: true });
+    assertBundledPlugins(appPluginsDir);
 
     const wsDestDir = copyRuntimeWsDependency(appDir);
     assertRuntimeWsDependency(appDir, wsDestDir);

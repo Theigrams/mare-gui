@@ -6,6 +6,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   realpathSync,
   rmSync,
   statSync,
@@ -407,6 +408,8 @@ describe.skipIf(skipE2e)("Real mare + provider-faux Web Gateway E2E", () => {
         XDG_STATE_HOME: xdgState,
         XDG_CACHE_HOME: xdgCache,
         MARE_FAUX_SCRIPT: scriptPath,
+        // Disable bundled auto-title plugin so provider-faux's deterministic FIFO turn queue is never perturbed.
+        MARE_GUI_BUNDLED_PLUGINS: "0",
         PORT: "0",
       };
       // Ensure no external MARE_URL / MARE_TOKEN leaks from host environment
@@ -773,6 +776,199 @@ describe.skipIf(skipE2e)("Real mare + provider-faux Web Gateway E2E", () => {
       await stopProcess(gatewayChild);
       const mareExited = await waitUntilDead(marePid, 5_000);
       expect(mareExited).toBe(true);
+    },
+    30_000,
+  );
+
+  it(
+    "auto-installs bundled mare-gui-auto-title plugin and emits session/named after the first completed reply",
+    async () => {
+      expect(existsSync(GATEWAY_ENTRY)).toBe(true);
+      expect(existsSync(WEB_DIST_INDEX)).toBe(true);
+      expect(existsSync(MARE_FAUX_PLUGIN_SRC)).toBe(true);
+      expect(findMareBinary()).toBeTruthy();
+
+      const rootTmp = realpathSync(
+        mkdtempSync(path.join(tmpdir(), "mare-gui-e2e-autotitle-")),
+      );
+      cleanups.push(() => rmSync(rootTmp, { recursive: true, force: true }));
+
+      const fakeHome = path.join(rootTmp, "home");
+      const xdgConfig = path.join(rootTmp, "xdg-config");
+      const xdgState = path.join(rootTmp, "xdg-state");
+      const xdgCache = path.join(rootTmp, "xdg-cache");
+      const marePluginsDir = path.join(xdgConfig, "mare", "plugins");
+      mkdirSync(fakeHome, { recursive: true });
+      mkdirSync(marePluginsDir, { recursive: true });
+      mkdirSync(xdgState, { recursive: true });
+      mkdirSync(xdgCache, { recursive: true });
+
+      copyFileSync(
+        MARE_FAUX_PLUGIN_SRC,
+        path.join(marePluginsDir, "provider-faux.lua"),
+      );
+      writeFileSync(
+        path.join(xdgConfig, "mare", "init.lua"),
+        [
+          'mare.setup { model = "faux/echo", update_check = false }',
+          'mare.plugin("onboarding", { plugins = false })',
+          'mare.plugin("llm", { models_dev = false })',
+          "",
+        ].join("\n"),
+        "utf8",
+      );
+
+      const repo = path.join(rootTmp, "repo-autotitle");
+      initTempGitRepo(repo, "cache.ts", "export const ttlMs = 5000;\n");
+
+      // Turn 1: normal assistant reply.
+      // Turn 2: consumed by mare-gui-auto-title's background ctx.llm:complete(purpose="title") call.
+      const expectedTitle = "Fix cache invalidation";
+      const fauxScript = [
+        {
+          reasoning: "Reviewing cache invalidation behavior.",
+          text: "I can help diagnose and fix the cache invalidation bug.",
+        },
+        {
+          text: expectedTitle,
+        },
+      ];
+      const scriptPath = path.join(rootTmp, "faux-autotitle-script.json");
+      writeFileSync(scriptPath, JSON.stringify(fauxScript), "utf8");
+
+      const gatewayEnv: NodeJS.ProcessEnv = {
+        ...process.env,
+        HOME: fakeHome,
+        XDG_CONFIG_HOME: xdgConfig,
+        XDG_STATE_HOME: xdgState,
+        XDG_CACHE_HOME: xdgCache,
+        MARE_FAUX_SCRIPT: scriptPath,
+        MARE_GUI_BUNDLED_PLUGINS: "1",
+        PORT: "0",
+      };
+      delete gatewayEnv.MARE_URL;
+      delete gatewayEnv.MARE_TOKEN;
+      delete gatewayEnv.MARE_ALLOWED_ROOTS;
+
+      const { child: gatewayChild, port } = await startIsolatedGatewayProcess(
+        gatewayEnv,
+        repo,
+      );
+      cleanups.push(() => stopProcess(gatewayChild));
+
+      const ws = new WebSocket(`ws://127.0.0.1:${port}/rpc`, {
+        headers: {
+          Origin: `http://127.0.0.1:${port}`,
+          "Sec-Fetch-Site": "same-origin",
+        },
+      });
+      await new Promise<void>((resolve, reject) => {
+        ws.once("open", () => resolve());
+        ws.once("error", reject);
+      });
+      cleanups.push(() => {
+        if (ws.readyState === WebSocket.OPEN) ws.close();
+      });
+
+      const rpc = new SimpleRpcClient(ws);
+
+      const initResult = (await rpc.request("initialize", {
+        protocol_version: "3.2",
+        client: { name: "mare-gui-e2e-autotitle", version: "0.1.0" },
+        capabilities: { approvals: true, ui: true },
+      })) as {
+        protocol_version: string;
+        server: { name: string; version: string };
+      };
+      expect(initResult.protocol_version).toMatch(/^3\.\d+$/);
+
+      // Web Gateway starts MareHostManager lazily on first /rpc connection;
+      // verify the bundled plugin was non-destructively installed into isolated XDG_CONFIG_HOME.
+      const installedPluginPath = path.join(
+        marePluginsDir,
+        "mare-gui-auto-title.lua",
+      );
+      expect(existsSync(installedPluginPath)).toBe(true);
+      expect(readFileSync(installedPluginPath, "utf8")).toMatch(
+        /^-- mare-gui-managed-plugin:/,
+      );
+
+      // Create an UNNAMED session so auto-title triggers on the first completed turn
+      const session = (await rpc.request("session.create", {
+        cwd: repo,
+        subscribe: false,
+      })) as { session_id: string; name?: string | null };
+      expect(session.session_id).toBeTruthy();
+      expect(session.name ?? "").toBe("");
+
+      await rpc.request("events.subscribe", {
+        session_id: session.session_id,
+      });
+
+      const promptStart = (await rpc.request("agent.prompt", {
+        session_id: session.session_id,
+        input: "Help me investigate and fix stale entries in our cache invalidation logic.",
+      })) as { status: string; turn_id: string };
+      expect(promptStart.status).toBe("started");
+
+      const turnCompleted = await rpc.waitFor(
+        (f) =>
+          f.method === "event" &&
+          f.params?.type === "turn/completed" &&
+          f.params?.session_id === session.session_id &&
+          f.params?.turn_id === promptStart.turn_id,
+        15_000,
+        "turn/completed for auto-title session",
+      );
+      expect(
+        (turnCompleted.params?.data as { status?: string } | undefined)?.status,
+      ).toBe("completed");
+
+      // Wait for mare-gui-auto-title.lua to complete ctx.llm:complete and push
+      // mare-gui-auto-title/session-named (expose="both") or session/named over /rpc
+      const sessionNamed = await rpc.waitFor(
+        (f) => {
+          if (f.method !== "event") return false;
+          const evType = f.params?.type;
+          if (
+            evType !== "mare-gui-auto-title/session-named" &&
+            evType !== "session/named"
+          ) {
+            return false;
+          }
+          const data = f.params?.data as { session_id?: string } | undefined;
+          const sid = f.params?.session_id ?? data?.session_id;
+          return sid === session.session_id;
+        },
+        15_000,
+        "mare-gui-auto-title/session-named or session/named event",
+      );
+      const namedData = sessionNamed.params?.data as { name?: string };
+      expect(namedData?.name).toBe(expectedTitle);
+
+      // Verify persisted session metadata reflects the generated title
+      const sessionInfo = (await rpc.request("session.get", {
+        session_id: session.session_id,
+      })) as { name?: string; session?: { name?: string } };
+      const persistedName = sessionInfo.name ?? sessionInfo.session?.name;
+      expect(persistedName).toBe(expectedTitle);
+
+      // Verify zero orphan mare child process on teardown
+      const statusFrame = rpc.incoming.find(
+        (f) =>
+          f.method === "event" &&
+          f.params?.type === "status/changed" &&
+          typeof (f.params?.data as Record<string, unknown> | undefined)?.pid ===
+            "number",
+      );
+      ws.close();
+      await stopProcess(gatewayChild);
+      if (statusFrame) {
+        const marePid = Number(
+          (statusFrame.params!.data as Record<string, unknown>).pid,
+        );
+        expect(await waitUntilDead(marePid, 5_000)).toBe(true);
+      }
     },
     30_000,
   );
