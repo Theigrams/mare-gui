@@ -1,15 +1,18 @@
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import {
+  accessSync,
+  constants as fsConstants,
   copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
   realpathSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { createConnection } from "node:net";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
@@ -19,10 +22,58 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "../..");
 const GATEWAY_ENTRY = path.join(REPO_ROOT, "packages/web/dist-server/index.js");
 const WEB_DIST_DIR = path.join(REPO_ROOT, "packages/web/dist");
-const MARE_FAUX_PLUGIN_SRC = path.resolve(
-  REPO_ROOT,
-  "../mare/crates/mare-plugin/preset/plugins/provider-faux.lua",
-);
+const WEB_DIST_INDEX = path.join(WEB_DIST_DIR, "index.html");
+const MARE_FAUX_PLUGIN_SRC = process.env.MARE_FAUX_PLUGIN_PATH?.trim()
+  ? path.resolve(process.env.MARE_FAUX_PLUGIN_PATH.trim())
+  : path.resolve(
+      REPO_ROOT,
+      "../mare/crates/mare-plugin/preset/plugins/provider-faux.lua",
+    );
+
+function isExecutableFile(candidate: string): boolean {
+  try {
+    if (!statSync(candidate).isFile()) return false;
+    accessSync(candidate, fsConstants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function findMareBinary(): string | null {
+  const configured = process.env.MARE_BIN?.trim();
+  const exeName = process.platform === "win32" ? "mare.exe" : "mare";
+
+  if (configured) {
+    if (configured.includes(path.sep) || configured.includes("/")) {
+      const resolved = path.resolve(configured);
+      return isExecutableFile(resolved) ? resolved : null;
+    }
+    for (const dir of (process.env.PATH ?? "").split(path.delimiter)) {
+      if (!dir) continue;
+      const candidate = path.join(dir, configured);
+      if (isExecutableFile(candidate)) return candidate;
+    }
+    return null;
+  }
+
+  const searchDirs = [
+    ...(process.env.PATH ?? "").split(path.delimiter).filter(Boolean),
+    path.join(homedir(), ".local", "bin"),
+  ];
+  for (const dir of searchDirs) {
+    const candidate = path.join(dir, exeName);
+    if (isExecutableFile(candidate)) return candidate;
+  }
+  return null;
+}
+
+const hasPrereqs =
+  existsSync(GATEWAY_ENTRY) &&
+  existsSync(WEB_DIST_INDEX) &&
+  existsSync(MARE_FAUX_PLUGIN_SRC) &&
+  findMareBinary() !== null;
+const skipE2e = !hasPrereqs && process.env.MARE_REQUIRE_E2E !== "1";
 
 const cleanups: Array<() => Promise<void> | void> = [];
 
@@ -254,13 +305,14 @@ async function stopProcess(child: ChildProcess): Promise<void> {
   }
 }
 
-describe("Real mare 1.0.0 + provider-faux Web Gateway E2E", () => {
+describe.skipIf(skipE2e)("Real mare + provider-faux Web Gateway E2E", () => {
   it(
     "drives full RPC lifecycle, multi-workspace sessions, approval, queue/steer + cancel(clear_queue:false), security 403s, git changes API, and zero orphan mare processes",
     async () => {
       expect(existsSync(GATEWAY_ENTRY)).toBe(true);
-      expect(existsSync(WEB_DIST_DIR)).toBe(true);
+      expect(existsSync(WEB_DIST_INDEX)).toBe(true);
       expect(existsSync(MARE_FAUX_PLUGIN_SRC)).toBe(true);
+      expect(findMareBinary()).toBeTruthy();
 
       // Isolated temp HOME / XDG_* and 2 temp Git repos (never touches real ~/.config/mare)
       const rootTmp = realpathSync(

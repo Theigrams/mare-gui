@@ -20,7 +20,9 @@
     "package:mac": "npm run build && node apps/desktop/scripts/package-mac-app.mjs",
     "build": "npm --workspace=@mare-gui/contracts run build && npm --workspace=@mare-gui/protocol run build && npm --workspace=@mare-gui/changes run build && npm --workspace=@mare-gui/host run build && npm --workspace=@mare-gui/web run build && npm --workspace=@mare-gui/desktop run build",
     "typecheck": "tsc -b",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:unit": "vitest run --exclude tests/e2e/**",
+    "test:e2e": "vitest run tests/e2e"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",
