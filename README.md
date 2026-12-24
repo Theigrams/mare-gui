@@ -25,9 +25,9 @@ A standalone **React 19 + Vite 8 + Tailwind CSS v4** web interface and lightweig
 - **Subagents Monitor & Control** — Inspect live subagent runs, transcripts, and lifecycle actions via `subagent.*` RPC methods.
 - **Docked Approvals & Interactive Questions** — Structured inline cards for `approval.request` and `ui.questions` / `ui.select` / `ui.confirm` / `ui.input` / `ui.editor` reverse RPC requests.
 - **Rich Markdown, Math & Code Rendering** — Virtualized conversation thread (`@tanstack/react-virtual`), GFM Markdown, KaTeX math (`remark-math` + `rehype-katex`), `highlight.js` syntax highlighting, and a CJK IME-safe TipTap composer with attachments, `@mentions`, queue/steer controls, and `agent.cancel({ clear_queue: false })`.
-- **Settings, API Keys & Config Access** — Configure provider API keys, preferred monospace code font, theme (Light / Dark / System), transcript detail level (`Normal` / `Thinking` / `Verbose`), and open `init.lua` directly from Settings (`XDG_CONFIG_HOME` aware).
+- **Settings, API Keys & Config Access** — Configure provider API keys, runtime UI/Prose/Code font overrides, theme (Light / Dark / System), transcript detail level (`Normal` / `Thinking` / `Verbose`), and open `init.lua` directly from Settings (`XDG_CONFIG_HOME` aware).
 - **Auto-Generated Session Titles** — Ships a bundled, non-destructive Mare Lua plugin (`mare-gui-auto-title.lua`) that automatically names new sessions after the first completed reply with zero upstream `mare` changes. Installed safely into Mare's `user_plugins_dir` using a managed sentinel header (never overwrites user-customized files or `init.lua`), bundled inside `Mare.app`, configurable live in **Settings -> Workspace** (toggle + optional dedicated title model), and opt-out via `MARE_GUI_BUNDLED_PLUGINS=0`.
-- **Bundled SIL OFL Variable Typography + Optional Custom Fonts** — Ships with SIL OFL 1.1 **Inter Variable** and **Newsreader Variable** (supporting dark-mode optical weight adjustment), plus a zero-leak optional local font override hook (see [docs/CUSTOM_FONTS.md](docs/CUSTOM_FONTS.md)).
+- **Bundled SIL OFL Variable Typography + Zero-Rebuild Custom Fonts** — Ships with SIL OFL 1.1 **Inter Variable** and **Newsreader Variable** (supporting dark-mode optical weight adjustment), plus three customization paths: runtime **UI / Prose / Code font** inputs in Settings, hot-reloadable `~/.config/mare/gui/custom.css` + `fonts/` drop-in folder for prebuilt `Mare.app` & web builds, and a gitignored build-time `local-fonts.css` hook (see [docs/CUSTOM_FONTS.md](docs/CUSTOM_FONTS.md)).
 
 ## Screenshots
 
@@ -65,6 +65,8 @@ Prebuilt macOS (Apple Silicon `arm64`) `.dmg` and `.zip` bundles are published o
 > ```bash
 > xattr -cr /Applications/Mare.app
 > ```
+>
+> **Custom fonts (zero rebuild)**: `Mare.app` ships with SIL OFL **Inter Variable** + **Newsreader Variable** by default. Want to switch to system fonts or drop in your own `.woff2`/`.ttf`/`.otf` variable fonts without recompiling? See the step-by-step **[Bundled & Custom Fonts Guide](docs/CUSTOM_FONTS.md)** (supports instant **Settings -> Appearance** font overrides and `~/.config/mare/gui/custom.css` + `fonts/` hot reload).
 
 ### Run from Source
 
@@ -77,7 +79,7 @@ npm install
 | Command | Description |
 | --- | --- |
 | `npm run dev:fixtures` | Launch the Vite dev server (`http://127.0.0.1:5173`) backed by rich in-memory fixtures (no `mare` binary required). |
-| `npm run dev:web` | Run the loopback Web Gateway (`127.0.0.1:3090`, auto-spawning `mare`) alongside Vite HMR (`http://127.0.0.1:5173`) with `/rpc` and `/api` proxied. |
+| `npm run dev:web` | Run the loopback Web Gateway (`127.0.0.1:3090`, auto-spawning `mare`) alongside Vite HMR (`http://127.0.0.1:5173`) with `/rpc`, `/api`, and `/user-assets` proxied. |
 | `npm run start:web` | Serve the built web client (`packages/web/dist`), `/rpc` WS proxy, and `/api/*` endpoints from the loopback gateway (`http://127.0.0.1:3090`). Run `npm run build` first. |
 | `npm run dev:desktop` | Launch Electron against the live Vite dev server with Main-process `mare` hosting and narrow sandboxed IPC. |
 | `npm run start:desktop` | Launch Electron serving built assets over the privileged `mare-gui://app` protocol. Run `npm run build` first. |
