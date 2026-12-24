@@ -46,22 +46,6 @@
     inset 0 0 24px -2px color-mix(in srgb, var(--cds-fill-accent, #2a78d6) 20%, transparent);
 }
 
-/* Subtle danger border ring when Bypass permissions mode is active */
-.mare-composer-surface[data-bypass-mode="true"] {
-  box-shadow:
-    0 1px 3px color-mix(in srgb, var(--cds-text-danger, #d03b3b) 8%, transparent),
-    0 4px 16px color-mix(in srgb, var(--cds-text-danger, #d03b3b) 6%, transparent),
-    inset 0 0 0 var(--cds-ring-inner, 0px) color-mix(in srgb, var(--cds-text-danger, #d03b3b) 48%, transparent),
-    0 0 0 var(--cds-ring-outer, 1px) color-mix(in srgb, var(--cds-text-danger, #d03b3b) 48%, transparent);
-}
-
-.mare-composer-surface[data-bypass-mode="true"]:focus-within {
-  box-shadow:
-    0 4px 24px color-mix(in srgb, var(--cds-text-danger, #d03b3b) 12%, transparent),
-    inset 0 0 0 var(--cds-ring-inner, 0px) color-mix(in srgb, var(--cds-text-danger, #d03b3b) 72%, transparent),
-    0 0 0 var(--cds-ring-outer, 1px) color-mix(in srgb, var(--cds-text-danger, #d03b3b) 72%, transparent);
-}
-
 /* Elevated `+` menu popover */
 .mare-plus-popover {
   border-radius: 12px;

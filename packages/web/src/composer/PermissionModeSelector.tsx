@@ -239,11 +239,7 @@ export function PermissionModeSelector({
         aria-label={`Permission mode: ${activeLabel}`}
         title={activeLabel}
         data-bypass-mode={activeIsBypass ? "true" : undefined}
-        className={`cds-chin-trigger inline-flex min-w-0 max-w-full items-center overflow-hidden rounded-[6px] bg-transparent px-1.5 py-0.5 text-[12.5px] leading-[18px] font-normal outline-none transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--cds-fill-accent)] disabled:pointer-events-none disabled:opacity-45 ${
-          activeIsBypass
-            ? "text-[var(--cds-text-danger,#d03b3b)] hover:bg-[color-mix(in_srgb,var(--cds-text-danger,#d03b3b)_10%,transparent)] hover:text-[var(--cds-text-danger,#d03b3b)] data-[popup-open]:bg-[color-mix(in_srgb,var(--cds-text-danger,#d03b3b)_10%,transparent)] data-[popup-open]:text-[var(--cds-text-danger,#d03b3b)]"
-            : "text-[var(--cds-text-secondary)] hover:bg-[var(--cds-alpha-1)] hover:text-[var(--cds-text-primary)] data-[popup-open]:bg-[var(--cds-alpha-1)] data-[popup-open]:text-[var(--cds-text-primary)]"
-        }`}
+        className="cds-chin-trigger inline-flex min-w-0 max-w-full items-center overflow-hidden rounded-[6px] bg-transparent px-1.5 py-0.5 text-[12.5px] leading-[18px] font-normal text-[var(--cds-text-secondary)] outline-none transition-colors hover:bg-[var(--cds-alpha-1)] hover:text-[var(--cds-text-primary)] data-[popup-open]:bg-[var(--cds-alpha-1)] data-[popup-open]:text-[var(--cds-text-primary)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--cds-fill-accent)] disabled:pointer-events-none disabled:opacity-45"
       >
         <span className="min-w-0 max-w-[168px] truncate">{activeLabel}</span>
       </Popover.Trigger>
@@ -268,7 +264,6 @@ export function PermissionModeSelector({
                 const selected = mode.name === active?.name;
                 const desc = formatPermissionDescription(mode);
                 const recommended = isRecommendedMode(mode);
-                const isBypass = isBypassPermissionMode(mode);
 
                 return (
                   <button
@@ -281,13 +276,7 @@ export function PermissionModeSelector({
                   >
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5">
-                        <span
-                          className={`truncate text-[13px] leading-[18px] font-normal ${
-                            isBypass
-                              ? "text-[var(--cds-text-danger,#d03b3b)]"
-                              : "text-[var(--cds-text-primary)]"
-                          }`}
-                        >
+                        <span className="truncate text-[13px] leading-[18px] font-normal text-[var(--cds-text-primary)]">
                           {formatPermissionLabel(mode)}
                         </span>
                         {recommended && (

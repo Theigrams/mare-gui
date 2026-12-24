@@ -728,6 +728,9 @@ describe("Bypass safety, accessible labels & calm 0-1% context ring", () => {
       'aria-label="Permission mode: Bypass permissions"',
     );
     expect(bypassHtml).toContain('data-bypass-mode="true"');
+    expect(bypassHtml).toContain("text-[var(--cds-text-secondary)]");
+    expect(bypassHtml).not.toContain("cds-text-danger");
+    expect(bypassHtml).not.toContain("#d03b3b");
 
     const modelHtml = renderToStaticMarkup(
       createElement(ModelSelector, {
