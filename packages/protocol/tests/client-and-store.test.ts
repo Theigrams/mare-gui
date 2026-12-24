@@ -1963,8 +1963,8 @@ describe("LiveAppController Round 1 race, StrictMode, interaction reliability, a
     expect(conv.models[1]?.defaultEffort).toBe("medium");
     expect(conv.currentEffort).toBe("xhigh");
     expect(conv.slashCommands).toEqual([
-      { name: "compact", description: "Compact context", args: undefined, autoExecute: true },
-      { name: "review", description: "Code review", args: "[path]", autoExecute: undefined },
+      { name: "compact", description: "Compact context", args: undefined, autoExecute: true, source: "built-in" },
+      { name: "review", description: "Code review", args: "[path]", autoExecute: undefined, source: "built-in" },
     ]);
 
     // 3. Assert usage.get populated `contextTokens`, `contextWindow`, and `requests`

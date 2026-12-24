@@ -1,4 +1,8 @@
 export {
+  MARE_SET_EDITOR_EVENT,
+  type MareSetEditorEventDetail,
+} from "@mare-gui/contracts";
+export {
   ACTIVE_SESSION_STORAGE_KEY,
   createLiveAppController,
   type ExtendedSessionActions,

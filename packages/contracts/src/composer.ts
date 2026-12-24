@@ -49,6 +49,28 @@ export interface CancelOptions {
   expectedEpoch?: SessionEpoch | number;
 }
 
+export const MARE_SET_EDITOR_EVENT = "mare:ui-set-editor" as const;
+
+export interface MareSetEditorEventDetail {
+  sessionId?: string;
+  text: string;
+  keepDraft?: boolean;
+  prepend?: boolean;
+}
+
+export interface RunSlashCommandOptions {
+  draftText?: string;
+  content?: unknown;
+  images?: unknown[];
+  delivery?: "prompt" | "steer";
+}
+
+export interface RunSlashCommandResult {
+  handled: boolean;
+  switchedSessionId?: string;
+  error?: string;
+}
+
 export interface CompactSessionResult {
   status: string;
   tokensBefore: number;
@@ -83,5 +105,10 @@ export interface ComposerActions {
   ): Promise<void>;
   uploadAttachment(file: File): Promise<AttachmentItem>;
   compactSession?: () => Promise<CompactSessionResult>;
-  runSlashCommand?: (line: string) => Promise<void>;
+  runSlashCommand?: (
+    line: string,
+    opts?: RunSlashCommandOptions,
+  ) => Promise<RunSlashCommandResult>;
+  closeUiOverlay?: (id?: string) => Promise<void>;
+  closeSideConversation?: () => Promise<void>;
 }

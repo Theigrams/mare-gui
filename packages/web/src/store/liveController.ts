@@ -1,54 +1,60 @@
-import type {
-  AttachmentItem,
-  AttentionNotificationEvent,
-  CancelOptions,
-  CompactSessionResult,
-  ConnectionState,
-  ContentPart,
-  ConversationView,
-  DesktopBridge,
-  EffortLevel,
-  InitializeResult,
-  InteractionReply,
-  InteractionReplyOptions,
-  JsonRpcId,
-  MareAppController,
-  MareAppState,
-  MareConfigActions,
-  MareEngineStatus,
-  MareFlagInfo,
-  MareMcpServerInfo,
-  MareOptionDescriptor,
-  MarePluginDiagnostic,
-  MarePluginInfo,
-  MareProviderInfo,
-  MareRuntimeErrorSlot,
-  MareRuntimeSnapshot,
-  MareSetOptionResult,
-  ModelInfo,
-  PendingInteraction,
-  PermissionModeInfo,
-  QueuedInputItem,
-  QueuedInputLane,
-  RpcTransport,
-  SessionActions,
-  SessionSearchHit,
-  SessionStatus,
-  SessionSummary,
-  SlashCommandInfo,
-  SubagentActions,
-  SubagentSummary,
-  SubagentTranscriptEntry,
-  SubagentTranscriptSnapshot,
-  ThemePreference,
-  TimelineItem,
-  Unsubscribe,
-  WorkspaceChangesSnapshot,
-  WorkspaceFsEntry,
-  WorkspaceFsReadResult,
-  WorkspaceFsSource,
-  WorkspaceFsStatResult,
-  WorkspaceRef,
+import {
+  MARE_SET_EDITOR_EVENT,
+  type ActiveUiOverlay,
+  type AttachmentItem,
+  type AttentionNotificationEvent,
+  type CancelOptions,
+  type CompactSessionResult,
+  type ConnectionState,
+  type ContentPart,
+  type ConversationView,
+  type DesktopBridge,
+  type EffortLevel,
+  type InitializeResult,
+  type InteractionReply,
+  type InteractionReplyOptions,
+  type JsonRpcId,
+  type MareAppController,
+  type MareAppState,
+  type MareConfigActions,
+  type MareEngineStatus,
+  type MareFlagInfo,
+  type MareMcpServerInfo,
+  type MareOptionDescriptor,
+  type MarePluginDiagnostic,
+  type MarePluginInfo,
+  type MareProviderInfo,
+  type MareRuntimeErrorSlot,
+  type MareRuntimeSnapshot,
+  type MareSetEditorEventDetail,
+  type MareSetOptionResult,
+  type ModelInfo,
+  type PendingInteraction,
+  type PermissionModeInfo,
+  type QueuedInputItem,
+  type QueuedInputLane,
+  type RpcTransport,
+  type RunSlashCommandOptions,
+  type RunSlashCommandResult,
+  type SessionActions,
+  type SessionSearchHit,
+  type SessionStatus,
+  type SessionSummary,
+  type SlashCommandInfo,
+  type SlashCommandSource,
+  type SubagentActions,
+  type SubagentSummary,
+  type SubagentTranscriptEntry,
+  type SubagentTranscriptSnapshot,
+  type ThemePreference,
+  type TimelineItem,
+  type Unsubscribe,
+  type WorkspaceChangesSnapshot,
+  type WorkspaceFsEntry,
+  type WorkspaceFsReadResult,
+  type WorkspaceFsSource,
+  type WorkspaceFsStatResult,
+  type WorkspaceRef,
 } from "@mare-gui/contracts";
 import {
   DesktopBridgeRpcTransport,
@@ -247,13 +253,81 @@ interface WireUsageGetResult {
   rate_limits?: Record<string, unknown>;
 }
 
+interface WireCommandsListItem {
+  name: string;
+  description?: string;
+  args?: string;
+  auto_execute?: boolean;
+  local_only?: boolean;
+  availability?: string | string[];
+  alias_of?: string;
+}
+
 interface WireCommandsListResult {
-  data: Array<{
-    name: string;
-    description?: string;
-    args?: string;
-    auto_execute?: boolean;
-  }>;
+  data: WireCommandsListItem[];
+}
+
+interface WireCommandMatchResult {
+  name: string;
+  invoked?: string;
+  args?: string;
+  submits_prompt?: boolean;
+}
+
+interface WireCommandsRunResult {
+  result?: unknown;
+}
+
+const KNOWN_MARE_BUILTIN_COMMANDS = new Set<string>([
+  "btw",
+  "side",
+  "new",
+  "clear",
+  "compact",
+  "help",
+  "status",
+  "model",
+  "effort",
+  "name",
+  "resume",
+  "clone",
+  "undo",
+  "rewind",
+  "review",
+  "skills",
+  "profile",
+  "commands",
+  "news",
+  "exit",
+  "quit",
+]);
+
+function isSlashCommandSupportedInGui(cmd: WireCommandsListItem): boolean {
+  if (cmd.local_only === true) {
+    return false;
+  }
+  if (cmd.availability === "tui") {
+    return false;
+  }
+  if (
+    Array.isArray(cmd.availability) &&
+    cmd.availability.length > 0 &&
+    cmd.availability.every((entry) => entry === "tui")
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function deriveSlashCommandSource(name: string): SlashCommandSource {
+  const lower = name.toLowerCase();
+  if (lower.startsWith("skill:")) {
+    return "skill";
+  }
+  if (KNOWN_MARE_BUILTIN_COMMANDS.has(lower)) {
+    return "built-in";
+  }
+  return "plugin";
 }
 
 interface WireCompactRunResult {
@@ -2233,12 +2307,21 @@ export function createLiveAppController(
           if (!Array.isArray(commandsRes?.data)) {
             return;
           }
-          slashCommands = commandsRes.data.map((c) => ({
-            name: c.name,
-            description: c.description,
-            args: c.args,
-            autoExecute: c.auto_execute,
-          }));
+          slashCommands = commandsRes.data
+            .filter(isSlashCommandSupportedInGui)
+            .map((c) => ({
+              name: c.name,
+              description: c.description,
+              args: c.args,
+              autoExecute: c.auto_execute,
+              ...(c.local_only !== undefined
+                ? { localOnly: c.local_only }
+                : {}),
+              ...(c.availability !== undefined
+                ? { availability: c.availability }
+                : {}),
+              source: deriveSlashCommandSource(c.name),
+            }));
           if (
             slashCommands.length > 0 &&
             client.getConnectionGeneration() === commandsGuard.gen
@@ -2627,6 +2710,11 @@ export function createLiveAppController(
       if (result.shouldRefreshSessions) {
         void listSessions().catch(() => {});
       }
+      if (result.shouldRefreshCommands) {
+        cachedCommandsGen = -1;
+        cachedCommandsList = null;
+        void refreshSessionMetadata(sid);
+      }
 
       if (event.type === "turn/started") {
         if (
@@ -2866,6 +2954,107 @@ export function createLiveAppController(
               : "Another client took over interactive approvals for this session.",
           });
         }
+      } else if (
+        notif.method === "ui.notify" &&
+        notif.params &&
+        typeof notif.params === "object"
+      ) {
+        const params = notif.params as {
+          session_id?: unknown;
+          text?: unknown;
+          level?: unknown;
+        };
+        const targetSid =
+          typeof params.session_id === "string" ? params.session_id : undefined;
+        const text =
+          typeof params.text === "string" ? params.text.trim() : "";
+        if (text && (!targetSid || targetSid === activeSessionId)) {
+          const rawLevel =
+            typeof params.level === "string" ? params.level.toLowerCase() : "";
+          const tone =
+            rawLevel === "error" ||
+            rawLevel === "warning" ||
+            rawLevel === "success"
+              ? rawLevel
+              : "info";
+          emitToast({ tone, message: text });
+        }
+      } else if (
+        notif.method === "ui.overlay" &&
+        notif.params &&
+        typeof notif.params === "object"
+      ) {
+        const params = notif.params as {
+          session_id?: unknown;
+          title?: unknown;
+          node?: unknown;
+          open?: unknown;
+          context?: unknown;
+          opening_id?: unknown;
+        };
+        const targetSid =
+          (typeof params.session_id === "string"
+            ? params.session_id
+            : undefined) ?? activeSessionId;
+        if (!targetSid) return;
+        const cur = conversations.get(targetSid);
+        if (!cur) return;
+        if (params.open === false) {
+          if (cur.activeUiOverlay) {
+            conversations.set(targetSid, {
+              ...cur,
+              activeUiOverlay: null,
+            });
+            emit();
+          }
+        } else if (typeof params.title === "string") {
+          const overlay: ActiveUiOverlay = {
+            ...(typeof params.opening_id === "string"
+              ? { id: params.opening_id }
+              : {}),
+            sessionId: targetSid,
+            title: params.title,
+            node: params.node,
+            ...(params.context !== undefined
+              ? { context: params.context }
+              : {}),
+          };
+          conversations.set(targetSid, {
+            ...cur,
+            activeUiOverlay: overlay,
+          });
+          emit();
+        }
+      } else if (
+        notif.method === "ui.set_editor" &&
+        notif.params &&
+        typeof notif.params === "object"
+      ) {
+        const params = notif.params as {
+          session_id?: unknown;
+          text?: unknown;
+          keep_draft?: unknown;
+          prepend?: unknown;
+        };
+        if (
+          typeof params.text === "string" &&
+          typeof window !== "undefined" &&
+          typeof CustomEvent !== "undefined"
+        ) {
+          const detail: MareSetEditorEventDetail = {
+            ...(typeof params.session_id === "string"
+              ? { sessionId: params.session_id }
+              : {}),
+            text: params.text,
+            ...(typeof params.keep_draft === "boolean"
+              ? { keepDraft: params.keep_draft }
+              : {}),
+            ...(typeof params.prepend === "boolean"
+              ? { prepend: params.prepend }
+              : {}),
+          };
+          window.dispatchEvent(new CustomEvent(MARE_SET_EDITOR_EVENT, { detail }));
+        }
       }
     });
 
@@ -2971,6 +3160,15 @@ export function createLiveAppController(
     return sessions;
   };
 
+  const attachUiBridge = async (sessionId: string | null): Promise<void> => {
+    if (!sessionId || disposed) return;
+    try {
+      await client.call("ui.attach", { session_id: sessionId });
+    } catch {
+      // Older or mock Mare hosts may not implement `ui.attach`; continue gracefully.
+    }
+  };
+
   const selectSession = async (sessionId: string): Promise<void> => {
     const myVersion = ++selectionVersion;
 
@@ -3042,6 +3240,7 @@ export function createLiveAppController(
     }
 
     await Promise.all([
+      attachUiBridge(sessionId),
       refreshSessionMetadata(sessionId),
       maybeAutoRefreshChanges(summary.cwd),
       syncAutoTitleOptions(sessionId),
@@ -3103,6 +3302,7 @@ export function createLiveAppController(
     if (isReconnect && activeSessionId) {
       await recovery.resubscribeAll();
       await Promise.all([
+        attachUiBridge(activeSessionId),
         refreshSessionMetadata(activeSessionId),
         syncAutoTitleOptions(activeSessionId),
       ]);
@@ -3376,6 +3576,7 @@ export function createLiveAppController(
           if (disposed || selectionVersion !== myVersion) return summary;
 
           await Promise.all([
+            attachUiBridge(summary.sessionId),
             refreshSessionMetadata(summary.sessionId),
             maybeAutoRefreshChanges(summary.cwd),
             syncAutoTitleOptions(summary.sessionId),
@@ -4119,8 +4320,79 @@ export function createLiveAppController(
         };
       },
 
-      async runSlashCommand(line: string): Promise<void> {
+      async runSlashCommand(
+        line: string,
+        opts?: RunSlashCommandOptions,
+      ): Promise<RunSlashCommandResult> {
+        const trimmed = line.trim();
+        const match = /^\/([^\s]+)(?:\s+([\s\S]*))?$/.exec(trimmed);
+        if (!match) {
+          return { handled: false };
+        }
+        const token = match[1]!;
+        const rest = match[2] ?? "";
         const sid = requireActiveSessionId();
+        const availableCommands =
+          conversations.get(sid)?.slashCommands ?? cachedCommandsList ?? [];
+
+        const findSkillShorthand = (): string | null => {
+          if (token.includes("/") || token.includes(":")) return null;
+          const targetName = `skill:${token.toLowerCase()}`;
+          const skillCmd = availableCommands.find(
+            (cmd) => cmd.name.toLowerCase() === targetName,
+          );
+          if (!skillCmd) return null;
+          return rest ? `/${skillCmd.name} ${rest}` : `/${skillCmd.name}`;
+        };
+
+        let resolvedLine: string | null = null;
+        let getMatchSupported = true;
+        try {
+          const matched = await client.call<WireCommandMatchResult | null>(
+            "commands.get_match",
+            { line: trimmed },
+          );
+          if (
+            matched &&
+            typeof matched === "object" &&
+            typeof matched.name === "string"
+          ) {
+            resolvedLine = trimmed;
+          } else if (matched !== null && matched !== undefined) {
+            // Mock or non-standard host returned a placeholder object instead of null / ResolvedCommand.
+            getMatchSupported = false;
+          }
+        } catch {
+          getMatchSupported = false;
+        }
+
+        if (!resolvedLine) {
+          const shorthand = findSkillShorthand();
+          if (shorthand) {
+            resolvedLine = shorthand;
+          } else if (!getMatchSupported) {
+            if (token.includes("/")) {
+              return { handled: false };
+            }
+            const exact = availableCommands.find(
+              (cmd) => cmd.name.toLowerCase() === token.toLowerCase(),
+            );
+            if (exact) {
+              resolvedLine = trimmed;
+            } else if (
+              availableCommands.length === 0 &&
+              (KNOWN_MARE_BUILTIN_COMMANDS.has(token.toLowerCase()) ||
+                token.toLowerCase() === "reload")
+            ) {
+              resolvedLine = trimmed;
+            }
+          }
+        }
+
+        if (!resolvedLine) {
+          return { handled: false };
+        }
+
         createdEmptySessionIds.delete(sid);
         usedSessionIds.add(sid);
         const curSummary = sessions.find((s) => s.sessionId === sid);
@@ -4128,16 +4400,138 @@ export function createLiveAppController(
           updateSessionSummary(sid, { ephemeral: false });
           emit();
         }
-        await client.call("commands.run", {
-          session_id: sid,
-          line,
-        });
-        if (/^\/reload(?:\s|$)/i.test(line.trim())) {
-          cachedCommandsGen = -1;
-          cachedCommandsList = null;
-          cachedModelsGen = -1;
-          cachedModelsList = null;
-          void refreshSessionMetadata(sid);
+
+        // Seed prompt immediately when opening or querying a /btw or /side conversation.
+        const sidePromptMatch = /^\/(?:btw|side)\s+([\s\S]+)$/i.exec(resolvedLine);
+        if (sidePromptMatch) {
+          const sideArg = sidePromptMatch[1]!.trim();
+          if (sideArg && !/^(?:close|clear|stop|cancel)$/i.test(sideArg)) {
+            const curConv = conversations.get(sid);
+            if (curConv) {
+              conversations.set(sid, {
+                ...curConv,
+                sideConversation: {
+                  id: curConv.sideConversation?.id ?? "",
+                  sessionId: sid,
+                  ...(curConv.sideConversation?.model
+                    ? { model: curConv.sideConversation.model }
+                    : {}),
+                  prompt: sideArg,
+                  streamingText: "",
+                  status: "open",
+                },
+              });
+              emit();
+            }
+          }
+        }
+
+        const wireInput: Record<string, unknown> = {};
+        if (opts?.draftText !== undefined) {
+          wireInput.draft_text = opts.draftText;
+        }
+        if (opts?.content !== undefined) {
+          wireInput.content = opts.content;
+        }
+        if (opts?.images !== undefined) {
+          wireInput.images = opts.images;
+        }
+        if (opts?.delivery !== undefined) {
+          wireInput.delivery = opts.delivery;
+        }
+
+        try {
+          const runRes = await client.call<WireCommandsRunResult>(
+            "commands.run",
+            {
+              session_id: sid,
+              line: resolvedLine,
+              ...(Object.keys(wireInput).length > 0 ? { input: wireInput } : {}),
+            },
+          );
+
+          if (/^\/reload(?:\s|$)/i.test(resolvedLine)) {
+            cachedCommandsGen = -1;
+            cachedCommandsList = null;
+            cachedModelsGen = -1;
+            cachedModelsList = null;
+            void refreshSessionMetadata(sid);
+          }
+
+          const rawResult =
+            runRes && typeof runRes === "object" && "result" in runRes
+              ? (runRes.result as Record<string, unknown> | null | undefined)
+              : undefined;
+          const switchedSessionId =
+            rawResult && typeof rawResult === "object"
+              ? typeof rawResult.session_id === "string"
+                ? rawResult.session_id
+                : rawResult.session &&
+                    typeof rawResult.session === "object" &&
+                    typeof (rawResult.session as Record<string, unknown>)
+                      .session_id === "string"
+                  ? ((rawResult.session as Record<string, unknown>)
+                      .session_id as string)
+                  : undefined
+              : undefined;
+
+          if (switchedSessionId) {
+            await listSessions().catch(() => {});
+            if (switchedSessionId !== activeSessionId) {
+              await selectSession(switchedSessionId).catch(() => {});
+            }
+            return { handled: true, switchedSessionId };
+          }
+
+          return { handled: true };
+        } catch (err) {
+          const errMsg = formatUserError(
+            err,
+            `Failed to run ${resolvedLine}.`,
+          );
+          emitToast({ tone: "error", message: errMsg });
+          return { handled: true, error: errMsg };
+        }
+      },
+
+      async closeUiOverlay(id?: string): Promise<void> {
+        const sid = activeSessionId;
+        if (!sid) return;
+        const cur = conversations.get(sid);
+        const openingId = id ?? cur?.activeUiOverlay?.id;
+        if (cur?.activeUiOverlay) {
+          conversations.set(sid, {
+            ...cur,
+            activeUiOverlay: null,
+          });
+          emit();
+        }
+        try {
+          await client.call("ui.close_overlay", {
+            session_id: sid,
+            ...(openingId ? { opening_id: openingId } : {}),
+          });
+        } catch {
+          // Ignore if overlay is already closed or host does not support ui.close_overlay.
+        }
+      },
+
+      async closeSideConversation(): Promise<void> {
+        const sid = activeSessionId;
+        if (sid) {
+          const cur = conversations.get(sid);
+          if (cur?.sideConversation) {
+            conversations.set(sid, {
+              ...cur,
+              sideConversation: null,
+            });
+            emit();
+          }
+        }
+        try {
+          await controller.composer.runSlashCommand?.("/btw close");
+        } catch {
+          // Best-effort close on host.
         }
       },
     },

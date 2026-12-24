@@ -14,26 +14,50 @@ const NOW = Date.now();
 
 export const FIXTURE_SLASH_COMMANDS: SlashCommandInfo[] = [
   {
+    name: "btw",
+    description: "Ask a quick ephemeral side question without polluting the thread",
+    args: "<question>",
+    autoExecute: false,
+    source: "built-in",
+  },
+  {
     name: "compact",
     description: "Summarize earlier turns to free context window space",
     autoExecute: true,
+    source: "built-in",
   },
   {
     name: "clear",
     description: "Start a fresh conversation thread in this workspace",
     autoExecute: true,
+    source: "built-in",
+  },
+  {
+    name: "help",
+    description: "Show available commands and keyboard shortcuts",
+    autoExecute: true,
+    source: "built-in",
   },
   {
     name: "model",
     description: "Switch the active provider model for this session",
     args: "<provider/model>",
     autoExecute: false,
+    source: "built-in",
   },
   {
     name: "review",
     description: "Review current working-tree diff and highlight regressions",
     args: "[focus]",
     autoExecute: false,
+    source: "built-in",
+  },
+  {
+    name: "skill:zot",
+    description: "Query and read papers from the local Zotero research library",
+    args: "[query]",
+    autoExecute: false,
+    source: "skill",
   },
 ];
 

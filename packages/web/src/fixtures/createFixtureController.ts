@@ -12,6 +12,8 @@ import type {
   MareAppState,
   PendingInteraction,
   QueuedInputLane,
+  RunSlashCommandOptions,
+  RunSlashCommandResult,
   SessionSearchHit,
   SessionSummary,
   ThemePreference,
@@ -721,32 +723,93 @@ export function createFixtureController(
         emit();
         return { status: "compacted", tokensBefore, tokensAfter };
       },
-      async runSlashCommand(line: string): Promise<void> {
+      async runSlashCommand(
+        line: string,
+        _opts?: RunSlashCommandOptions,
+      ): Promise<RunSlashCommandResult> {
         const trimmed = line.trim();
-        if (!trimmed) return;
-        if (trimmed === "/compact") {
+        const match = /^\/([^\s]+)(?:\s+([\s\S]*))?$/.exec(trimmed);
+        if (!match) return { handled: false };
+        const token = match[1]!;
+        const rest = (match[2] ?? "").trim();
+        if (token.includes("/")) return { handled: false };
+
+        const conv = activeSessionId ? conversations[activeSessionId] : undefined;
+        const lower = token.toLowerCase();
+
+        if (lower === "compact") {
           await this.compactSession?.();
-          return;
+          return { handled: true };
         }
-        if (trimmed === "/clear" && activeSessionId && conversations[activeSessionId]) {
-          conversations[activeSessionId]!.items = [];
+        if (lower === "clear" && conv) {
+          conv.items = [];
           emit();
-          return;
+          return { handled: true };
         }
-        if (activeSessionId && conversations[activeSessionId]) {
-          conversations[activeSessionId]!.items = [
-            ...conversations[activeSessionId]!.items,
+        if ((lower === "btw" || lower === "side") && conv) {
+          if (/^(?:close|clear|stop|cancel)$/i.test(rest)) {
+            conv.sideConversation = null;
+          } else {
+            conv.sideConversation = {
+              id: `side-${Date.now()}`,
+              sessionId: conv.sessionId,
+              model: conv.currentModelRef,
+              prompt: rest || "Side question",
+              streamingText: `Fixture side answer for: ${rest || "your question"}`,
+              answerText: `Fixture side answer for: ${rest || "your question"}`,
+              status: "settled",
+            };
+          }
+          emit();
+          return { handled: true };
+        }
+        if (lower === "help" && conv) {
+          conv.activeUiOverlay = {
+            id: `overlay-${Date.now()}`,
+            sessionId: conv.sessionId,
+            title: "Help",
+            node: {
+              type: "markdown",
+              text: "Available fixture commands: `/btw`, `/compact`, `/clear`, `/help`, `/model`, `/review`, `/skill:zot`.",
+            },
+          };
+          emit();
+          return { handled: true };
+        }
+
+        const matchedCmd = FIXTURE_SLASH_COMMANDS.find(
+          (c) =>
+            c.name.toLowerCase() === lower ||
+            c.name.toLowerCase() === `skill:${lower}`,
+        );
+        if (!matchedCmd) {
+          return { handled: false };
+        }
+        if (conv) {
+          conv.items = [
+            ...conv.items,
             {
               kind: "system",
               id: `sys-cmd-${Date.now()}`,
               level: "info",
               title: "Command",
-              text: `Executed ${trimmed} (fixture mode).`,
+              text: `Executed /${matchedCmd.name}${rest ? ` ${rest}` : ""} (fixture mode).`,
               createdAtMs: Date.now(),
             },
           ];
           emit();
         }
+        return { handled: true };
+      },
+      async closeUiOverlay() {
+        if (!activeSessionId || !conversations[activeSessionId]) return;
+        conversations[activeSessionId]!.activeUiOverlay = null;
+        emit();
+      },
+      async closeSideConversation() {
+        if (!activeSessionId || !conversations[activeSessionId]) return;
+        conversations[activeSessionId]!.sideConversation = null;
+        emit();
       },
     },
     interactions: {

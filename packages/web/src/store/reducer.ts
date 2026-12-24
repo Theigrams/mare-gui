@@ -9,6 +9,7 @@ import type {
   QueuedInputLane,
   ReasoningTimelineItem,
   SessionStatus,
+  SideConversationState,
   SubagentStatus,
   SubagentSummary,
   SystemTimelineItem,
@@ -35,6 +36,7 @@ export interface EventReduceResult {
   shouldRefreshModels?: boolean;
   shouldRefreshUsage?: boolean;
   shouldRefreshSessions?: boolean;
+  shouldRefreshCommands?: boolean;
   sessionName?: string;
   sessionStatus?: SessionStatus;
   lastPreview?: string;
@@ -2096,6 +2098,159 @@ export function applyEventToConversation(
       return {
         conversation: conv,
         shouldRefreshSessions: true,
+      };
+    }
+
+    case "commands/changed": {
+      return {
+        conversation: conv,
+        shouldRefreshCommands: true,
+      };
+    }
+
+    case "conversation/opened": {
+      const id = asString(data.id);
+      const targetSid = asString(data.session_id) ?? conv.sessionId;
+      if (!id || targetSid !== conv.sessionId) {
+        return { conversation: conv };
+      }
+      const model = asString(data.model);
+      const existingPrompt =
+        conv.sideConversation &&
+        (conv.sideConversation.id === id || conv.sideConversation.id === "")
+          ? conv.sideConversation.prompt
+          : undefined;
+      const sideConversation: SideConversationState = {
+        id,
+        sessionId: targetSid,
+        ...(model ? { model } : {}),
+        ...(existingPrompt ? { prompt: existingPrompt } : {}),
+        streamingText: "",
+        status: "open",
+      };
+      return {
+        conversation: {
+          ...conv,
+          sideConversation,
+        },
+      };
+    }
+
+    case "conversation/stream": {
+      const id = asString(data.id);
+      const targetSid = asString(data.session_id) ?? conv.sessionId;
+      if (targetSid !== conv.sessionId) {
+        return { conversation: conv };
+      }
+      const ev = asRecord(data.event);
+      const evType = asString(ev?.type);
+      const prev: SideConversationState =
+        conv.sideConversation && (!id || conv.sideConversation.id === id || conv.sideConversation.id === "")
+          ? { ...conv.sideConversation, id: id ?? conv.sideConversation.id }
+          : {
+              id: id ?? "side",
+              sessionId: targetSid,
+              streamingText: "",
+              status: "streaming",
+            };
+
+      let next: SideConversationState = {
+        ...prev,
+        status: "streaming",
+        error: undefined,
+      };
+      if (evType === "text_delta") {
+        const delta = asString(ev?.delta) ?? "";
+        next = {
+          ...next,
+          streamingText: `${prev.streamingText}${delta}`,
+          activeToolName: undefined,
+        };
+      } else if (evType === "tool_start") {
+        const toolName =
+          asString(ev?.name) ??
+          asString(ev?.tool) ??
+          asString(ev?.tool_name) ??
+          "tool";
+        next = {
+          ...next,
+          activeToolName: toolName,
+        };
+      } else if (evType === "tool_result") {
+        next = {
+          ...next,
+          activeToolName: undefined,
+        };
+      }
+      return {
+        conversation: {
+          ...conv,
+          sideConversation: next,
+        },
+      };
+    }
+
+    case "conversation/settled": {
+      const id = asString(data.id) ?? conv.sideConversation?.id ?? "side";
+      const targetSid = asString(data.session_id) ?? conv.sessionId;
+      if (targetSid !== conv.sessionId) {
+        return { conversation: conv };
+      }
+      const prompt = asString(data.prompt) ?? conv.sideConversation?.prompt;
+      const text = asString(data.text);
+      const errRaw = data.error;
+      const errMsg =
+        typeof errRaw === "string"
+          ? errRaw.trim() || undefined
+          : asString(asRecord(errRaw)?.message)?.trim() || undefined;
+      const resolvedAnswer = text ?? conv.sideConversation?.streamingText ?? "";
+      const next: SideConversationState = {
+        id,
+        sessionId: targetSid,
+        ...(conv.sideConversation?.model
+          ? { model: conv.sideConversation.model }
+          : {}),
+        ...(prompt ? { prompt } : {}),
+        streamingText: resolvedAnswer,
+        ...(resolvedAnswer ? { answerText: resolvedAnswer } : {}),
+        activeToolName: undefined,
+        status: errMsg ? "error" : "settled",
+        ...(errMsg ? { error: errMsg } : {}),
+      };
+      return {
+        conversation: {
+          ...conv,
+          sideConversation: next,
+        },
+      };
+    }
+
+    case "conversation/changed": {
+      const id = asString(data.id);
+      const targetSid = asString(data.session_id) ?? conv.sessionId;
+      if (targetSid !== conv.sessionId || !conv.sideConversation) {
+        return { conversation: conv };
+      }
+      if (id && conv.sideConversation.id && conv.sideConversation.id !== id) {
+        return { conversation: conv };
+      }
+      return { conversation: conv };
+    }
+
+    case "conversation/closed": {
+      const id = asString(data.id);
+      const targetSid = asString(data.session_id) ?? conv.sessionId;
+      if (targetSid !== conv.sessionId || !conv.sideConversation) {
+        return { conversation: conv };
+      }
+      if (id && conv.sideConversation.id && conv.sideConversation.id !== id) {
+        return { conversation: conv };
+      }
+      return {
+        conversation: {
+          ...conv,
+          sideConversation: null,
+        },
       };
     }
 

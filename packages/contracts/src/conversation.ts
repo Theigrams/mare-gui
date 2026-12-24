@@ -91,11 +91,41 @@ export interface TurnRetryStatus {
   delayMs?: number;
 }
 
+export type SlashCommandSource =
+  | "built-in"
+  | "skill"
+  | "plugin"
+  | "user"
+  | "project";
+
 export interface SlashCommandInfo {
   name: string;
   description?: string;
   args?: string;
   autoExecute?: boolean;
+  localOnly?: boolean;
+  availability?: string | string[];
+  source?: SlashCommandSource;
+}
+
+export interface SideConversationState {
+  id: string;
+  sessionId: string;
+  model?: string;
+  prompt?: string;
+  streamingText: string;
+  answerText?: string;
+  activeToolName?: string;
+  status: "open" | "streaming" | "settled" | "error";
+  error?: string;
+}
+
+export interface ActiveUiOverlay {
+  id?: string;
+  sessionId?: string;
+  title: string;
+  node: unknown;
+  context?: unknown;
 }
 
 export interface UserTimelineItem {
@@ -323,5 +353,11 @@ export interface ConversationView {
   compacting?: boolean;
   /** Live and completed subagent tasks associated with this session. */
   subagents?: SubagentSummary[];
+  /** Ephemeral side conversation state (`/btw`, `/side`). */
+  sideConversation?: SideConversationState | null;
+  /** Active modal UI overlay pushed by `ui.overlay` (`/help`, `/profile`, `/commands`, `/news`). */
+  activeUiOverlay?: ActiveUiOverlay | null;
   errorMessage?: string | null;
 }
+
+export type ConversationState = ConversationView;
