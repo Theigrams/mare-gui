@@ -34,7 +34,7 @@ This document describes the modular workspace layout, RPC `3.2` streaming and re
 | `packages/contracts` | `@mare-gui/contracts` | All shared TypeScript interfaces (`RpcClient`, `MareAppState`, `MareAppController`, `ChangesSource`, `WorkspaceFsSource`, `MareConfigActions`, `SubagentActions`, `DesktopBridge`). | React, Electron, Node built-ins |
 | `packages/protocol` | `@mare-gui/protocol` | `MareRpcClient` (JSON-RPC 2.0 / RPC `3.2`), `WebSocketRpcTransport`, `DesktopBridgeRpcTransport`, `SessionStreamRecovery`, `Utf8ByteAccumulator` / `ItemDeltaAccumulator`, typed error helpers. | DOM/React UI, Node `fs`/`child_process` |
 | `packages/changes` | `@mare-gui/changes` | Read-only `createGitChangesSource` (`git status --porcelain=v2 -z`, `git diff`, `git numstat`), canonical `path-guard.ts` symlink/traversal prevention, `parse-diff.ts` Unified/Split & word-diff builder. | Electron, React |
-| `packages/host` | `@mare-gui/host` | Shared Node runtime layer used identically by Electron Main and the Web Gateway: `mare-host.ts`, `terminal-pty.ts`, `workspace-fs.ts`, `terminal-runner.ts`, `rpc-workspace-auth.ts`. | React, Electron |
+| `packages/host` | `@mare-gui/host` | Shared Node runtime layer used identically by Electron Main and the Web Gateway: `mare-host.ts`, `bundled-plugins.ts`, `user-styles.ts`, `terminal-pty.ts`, `workspace-fs.ts`, `terminal-runner.ts`, `rpc-workspace-auth.ts`. | React, Electron |
 | `packages/web` | `@mare-gui/web` | React 19 + Tailwind v4 SPA (`src/`) with external observable store (`useSyncExternalStore`) + loopback HTTP/WS Web Gateway (`server/`). | Electron |
 | `apps/desktop` | `@mare-gui/desktop` | Electron Main process (`src/main.ts`, `src/main-rpc-bridge.ts`, `src/ipc.ts`, `src/menu.ts`), sandboxed preload (`src/preload.ts`), and macOS bundle scripts (`scripts/`). | React |
 
@@ -49,6 +49,9 @@ Both deployment targets — **Electron Desktop** (`apps/desktop`) and **Loopback
   - At runtime, the plugin listens for `turn/completed` on unnamed sessions, spawns a non-blocking task via `ctx:spawn`, clamps effort safely, calls `ctx.llm:complete` (`purpose = "title"`), and commits atomically via `ctx.session:update(title, { expected_revision = 0 })` so manual renames are never clobbered. Because upstream `session/named` is `expose = "lua"` in `mare 1.2.2`, the plugin declares and emits a `mare-gui-auto-title/session-named` contract event (`expose = "both"`, `{ session_id, name }`) over `/rpc` immediately after the update succeeds so the UI updates live with zero polling.
   - Live configuration is exposed in **Settings -> Workspace** (`autoTitleEnabled` and `autoTitleModel`, persisted in `localStorage` and synced via `options.set` for `plugins.mare-gui-auto-title.enabled` / `plugins.mare-gui-auto-title.model`, silently skipped when connected to a `mare` host without the plugin).
   - For standalone macOS packaging, `apps/desktop/scripts/package-mac-app.mjs` copies `packages/host/plugins/` into `Mare.app/Contents/Resources/app/plugins/` and verifies `mare-gui-auto-title.lua` exists prior to signing; `apps/desktop/src/main.ts` passes the resolved packaged/dev `bundledPluginsDir` to `MareHostManager`.
+- **`user-styles.ts`**: Runtime user custom CSS & local font asset helper shared by Electron Main (`mare-gui://app/user-assets/*` + `userStylesStatus` / `userStylesOpenFolder` IPC) and the loopback Web Gateway (`GET /user-assets/*`, `GET /api/user-styles/status`, `POST /api/user-styles/open-folder`).
+  - Resolves the user style directory in strict precedence order (`$MARE_GUI_CONFIG_DIR` -> `$MARE_HOME/config/gui` -> `$XDG_CONFIG_HOME/mare/gui` -> `~/.config/mare/gui`) and creates a commented starter `custom.css` non-destructively when opened from Settings.
+  - Enforces a strict extension allowlist (`.css`, `.woff2`, `.woff`, `.ttf`, `.otf`), canonical `realpath` containment inside the resolved config directory (blocking symlink escapes and path traversal), `Cache-Control: no-store` for instant hot reload, and a `200 OK` empty CSS fallback when `custom.css` is absent.
 - **`terminal-pty.ts`**: Zero-native-addon POSIX PTY manager powering the integrated `xterm.js` terminal (`@xterm/xterm`). Spawns an interactive login shell through POSIX PTY allocation without compiling `node-pty` or any native C++ binary, with automatic shell fallback (`/bin/zsh` -> `/bin/bash` -> `/bin/sh`).
 - **`terminal-runner.ts`**: Bounded one-shot command execution helper with identical cross-platform shell fallback (`/bin/zsh` -> `/bin/bash` -> `/bin/sh`).
 - **`workspace-fs.ts`**: Authorized read-only workspace file listing, stat, file reading, and search used by the preview pane and `@mention` file lookup.
@@ -67,6 +70,20 @@ Both deployment targets — **Electron Desktop** (`apps/desktop`) and **Loopback
 - **Exact UTF-8 Byte-Offset Splicing (`Utf8ByteAccumulator` / `ItemDeltaAccumulator`)**: `mare` streams `item/delta` chunks indexed by UTF-8 byte offsets (critical for multibyte CJK characters and emoji). The accumulator buffers and splices chunks in UTF-8 byte space before decoding to UTF-16 JS strings.
 - **Queue, Steer & Non-Destructive Cancel**: Supports `agent.prompt` (follow-up queuing while active), `agent.steer`, `agent.list_queue`, and `agent.cancel({ clear_queue: false })` so cancelling an active turn preserves queued follow-ups.
 - **Token Rotation Handling**: On WebSocket close code `4001`, performs bounded quick reconnect retries before transitioning to `auth_error`.
+
+### Slash Command Lifecycle, UI Bridge & Isolated `/btw` Side Conversations
+
+- **Command Discovery & Dispatch (`commands.list`, `commands.get_match`, `commands.run`)**:
+  - `liveController.ts` fetches `commands.list`, filters out `local_only` and `tui`-only entries, derives a display `source` (`built-in`, `skill`, `plugin`), and invalidates/refreshes its cache on `commands/changed` events.
+  - Leading `/` composer submissions route through `runSlashCommand()`: checks `commands.get_match` (supporting `/name` -> `/skill:name` shorthand when no exact command matches) and falls back seamlessly to `agent.prompt` / `agent.steer` for non-commands such as POSIX file paths (`/Users/...`).
+  - Matched commands call `commands.run` with `{ session_id, line, input }` (`draft_text`, `content`, `images`, `delivery`), automatically switching active sessions and refreshing `session.list` when `{ result: { session_id } }` is returned (e.g. `/new`, `/clear`, `/clone`, `/resume`).
+- **UI Bridge (`ui.attach`, `ui.notify`, `ui.overlay`, `ui.close_overlay`, `ui.set_editor`)**:
+  - On connect and session switch, `liveController.ts` calls `ui.attach({ session_id })` so Mare plugins recognize an active UI host.
+  - Handles `ui.notify` -> in-app toasts, `ui.overlay` -> `UiOverlayDialog` modal (closed via `ui.close_overlay`), and `ui.set_editor` -> `mare:ui-set-editor` window event to prefill/restore the composer draft.
+- **Isolated `/btw` & `/side` Multi-Turn Side Conversations (`conversation/*`)**:
+  - `events.subscribe` subscribes with `include: ["*"]` so `conversation/{opened,stream,settled,changed,closed}` events stream live (covering `text_delta`, `reasoning_delta`, and tool lifecycle badges) into `conversation.sideConversation`.
+  - Side conversations render in a floating, draggable, resizable `Side chat` window (`SideConversationCard`) with multi-turn `Follow up…`, Clear, and Expand/Restore controls.
+  - Main-thread submissions remain isolated from the side chat (using `/btw toggle` focus management when needed so main-thread spinners stay separate and upstream prompt cache prefixes are preserved).
 
 ## 4. Separation of Diff Sources
 

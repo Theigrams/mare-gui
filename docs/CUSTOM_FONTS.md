@@ -53,9 +53,10 @@ Use this method if your desired fonts are already installed in **macOS Font Book
 
 1. Open **Settings** (`⌘,` on macOS, `Ctrl+,` on Linux/Windows) and go to the **Appearance** tab.
 2. Scroll to the font inputs:
-   - **UI font** — sets `--cds-font-sans` and `--cds-font-sans-display` (default: `Inter Variable`)
-   - **Prose font** — sets `--cds-font-voice` (default: `Newsreader Variable`)
-   - **Code font** — sets `--cds-code-font` / `--cds-font-mono` (default: system monospace)
+   - **UI font** — sets `--cds-font-sans` and `--cds-font-sans-display`
+   - **Prose font** — sets `--cds-font-voice`
+   - **Code font** — sets `--cds-code-font` / `--cds-font-mono`
+   - Each input dynamically displays the **currently active resolved font family** as its placeholder (e.g. `Inter Variable`, `Newsreader Variable`, `SF Mono` by default, or your active family from `custom.css` as soon as it loads or reloads), while leaving the stored override empty so `custom.css` is never shadowed.
 3. Type a font family name (for example, `IBM Plex Sans`, `Charter`, or `JetBrains Mono`) — changes apply **immediately** as you type:
    - Entering a single family name automatically appends Latin-before-CJK fallbacks so English text never falls back to a CJK font.
    - Entering a comma-separated CSS stack (e.g. `"My Sans", "Helvetica Neue", sans-serif`) uses your stack verbatim.

@@ -24,10 +24,11 @@ A standalone **React 19 + Vite 8 + Tailwind CSS v4** web interface and lightweig
 - **Zero-Native-Addon POSIX PTY Terminal** — Integrated `xterm.js` workspace terminal powered by a pure Node + POSIX PTY bridge (`@mare-gui/host`, zero `node-pty` / C++ native addons) with automatic shell fallback (`/bin/zsh` -> `/bin/bash` -> `/bin/sh`).
 - **Subagents Monitor & Control** — Inspect live subagent runs, transcripts, and lifecycle actions via `subagent.*` RPC methods.
 - **Docked Approvals & Interactive Questions** — Structured inline cards for `approval.request` and `ui.questions` / `ui.select` / `ui.confirm` / `ui.input` / `ui.editor` reverse RPC requests.
+- **Full Slash Command Lifecycle & Floating `Side chat` (`/btw`)** — Dispatches Mare slash commands directly from the composer (`/btw`, `/side`, `/help`, `/clear`, `/new`, `/compact`, `/name`, `/zot` -> `/skill:zot` shorthand) with `ui.notify` toasts, `ui.overlay` dialogs, and automatic session switching. Ephemeral `/btw` & `/side` questions open in a **draggable & resizable floating multi-turn `Side chat` window** (with `Follow up…`, Clear, Expand/Restore, and isolated main-thread routing that keeps prompt caching intact). Sent user messages render **inline slash command pills with hover description cards** (cleanly unwrapping expanded `<skill>` XML).
 - **Rich Markdown, Math & Code Rendering** — Virtualized conversation thread (`@tanstack/react-virtual`), GFM Markdown, KaTeX math (`remark-math` + `rehype-katex`), `highlight.js` syntax highlighting, and a CJK IME-safe TipTap composer with attachments, `@mentions`, queue/steer controls, and `agent.cancel({ clear_queue: false })`.
 - **Settings, API Keys & Config Access** — Configure provider API keys, runtime UI/Prose/Code font overrides, theme (Light / Dark / System), transcript detail level (`Normal` / `Thinking` / `Verbose`), and open `init.lua` directly from Settings (`XDG_CONFIG_HOME` aware).
 - **Auto-Generated Session Titles** — Ships a bundled, non-destructive Mare Lua plugin (`mare-gui-auto-title.lua`) that automatically names new sessions after the first completed reply with zero upstream `mare` changes. Installed safely into Mare's `user_plugins_dir` using a managed sentinel header (never overwrites user-customized files or `init.lua`), bundled inside `Mare.app`, configurable live in **Settings -> Workspace** (toggle + optional dedicated title model), and opt-out via `MARE_GUI_BUNDLED_PLUGINS=0`.
-- **Bundled SIL OFL Variable Typography + Zero-Rebuild Custom Fonts** — Ships with SIL OFL 1.1 **Inter Variable** and **Newsreader Variable** (supporting dark-mode optical weight adjustment), plus three customization paths: runtime **UI / Prose / Code font** inputs in Settings, hot-reloadable `~/.config/mare/gui/custom.css` + `fonts/` drop-in folder for prebuilt `Mare.app` & web builds, and a gitignored build-time `local-fonts.css` hook (see [docs/CUSTOM_FONTS.md](docs/CUSTOM_FONTS.md)).
+- **Bundled SIL OFL Variable Typography + Zero-Rebuild Custom Fonts** — Ships with SIL OFL 1.1 **Inter Variable** and **Newsreader Variable** (supporting dark-mode optical weight adjustment), plus live active resolved font display in **Settings -> Appearance**, runtime **UI / Prose / Code font** overrides, hot-reloadable `~/.config/mare/gui/custom.css` + `fonts/` drop-in folder for prebuilt `Mare.app` & web builds, and a gitignored build-time `local-fonts.css` hook (see [docs/CUSTOM_FONTS.md](docs/CUSTOM_FONTS.md)).
 
 ## Screenshots
 
@@ -103,7 +104,7 @@ mare-gui/
 │   ├── contracts/      # @mare-gui/contracts — Frozen TypeScript interfaces (RPC 3.2, sessions, conversation, composer, interactions, changes, config, desktop bridge)
 │   ├── protocol/       # @mare-gui/protocol  — JSON-RPC 2.0 / RPC 3.2 client, WS & Electron IPC transports, 3-mode stream recovery, UTF-8 byte-offset delta accumulator
 │   ├── changes/        # @mare-gui/changes   — Read-only Git ChangesSource (fixed-argv git, symlink/path guard, binary & size caps, unified/split diff parser)
-│   ├── host/           # @mare-gui/host      — Shared Node host layer (mare child process manager, bundled Mare Lua plugins, zero-native-addon POSIX PTY, workspace FS, terminal runner, RPC workspace authorizer)
+│   ├── host/           # @mare-gui/host      — Shared Node host layer (mare process manager, bundled Lua plugins, runtime user-styles server, zero-native-addon POSIX PTY, workspace FS, terminal runner, RPC workspace authorizer)
 │   └── web/            # @mare-gui/web
 │       ├── src/
 │       │   ├── app/          # Root wiring, context, theme & DesktopBridge resolution
@@ -112,9 +113,9 @@ mare-gui/
 │       │   ├── primitives/   # Base UI + Lucide accessible UI primitives
 │       │   ├── layout/       # 3-pane resizable Code View shell & macOS hiddenInset titlebar
 │       │   ├── sidebar/      # Multi-workspace SessionRail (search, trust, fork/archive/delete)
-│       │   ├── conversation/ # Virtualized thread view, Markdown/KaTeX/highlight.js, Thinking/Tool/Subagent timeline, InlineDiffCard
-│       │   ├── composer/     # TipTap editor (CJK IME-safe), attachments, @mentions, Queued/Steer bar, model/effort/permission selectors
-│       │   ├── interactions/ # Docked ApprovalCard & QuestionCard (approval.request, ui.*)
+│       │   ├── conversation/ # Virtualized thread view, Markdown/KaTeX/highlight.js, inline slash command pills, Thinking/Tool/Subagent timeline, InlineDiffCard
+│       │   ├── composer/     # TipTap editor (CJK IME-safe), slash command dispatch, attachments, @mentions, Queued/Steer bar, model/effort/permission selectors
+│       │   ├── interactions/ # Docked ApprovalCard & QuestionCard, floating draggable/resizable Side chat (/btw) window & UiOverlayDialog
 │       │   ├── diff-panel/   # Right-hand Workspace Changes file list + Unified/Split diff viewer
 │       │   ├── preview/      # Integrated POSIX PTY TerminalView & Markdown/file preview pane
 │       │   ├── settings/     # Preferences, API key management & Open init.lua

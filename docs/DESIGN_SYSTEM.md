@@ -43,8 +43,10 @@ Single source of truth for visual styling, design tokens, shared component class
 
 ### `--mare-*` / `.mare-*` Domain Classes
 - **`.mare-inline-code`**: Single source of truth for inline code pills across assistant prose and user messages (`font-variation-settings: normal`).
+- **`.mare-slash-pill` / `.mare-slash-popover`**: Soft-blue inline slash command badge inside sent user message bubbles (Light & Dark accent tint, aligned to body baseline) paired with a portaled hover/focus description card (muted mono `/<cmd>` header + full description + `(source)` tag). Cleanly unwraps Mare's expanded `<skill>` XML payloads so raw skill instructions never clutter the bubble.
 - **`.mare-card-outline`**: Consistent hairline card framing for embedded diff, preview, and status cards.
 - **`.mare-approval-card`**: Docked approval and question interaction container above the composer.
+- **`Side chat` floating window (`SideConversationCard`)**: Elevated draggable & resizable overlay window (`cds-popover` / surface-3 depth) for ephemeral multi-turn `/btw` & `/side` conversations, featuring a compact drag header, streaming answer/reasoning body, `Follow up…` input, Clear, and Expand/Restore controls without displacing the main conversation thread.
 - **`.mare-diff-*` / `.mare-word-add` / `.mare-word-del`**: Unified and Split diff table rows, gutter markers, and inline word-level change highlights.
 - **`.mare-xterm-host`**: Full-bleed container styling for the integrated `xterm.js` PTY terminal.
 
@@ -66,4 +68,5 @@ Typography is configured in `packages/web/src/styles/fonts.css` and `packages/we
 2. **Quiet resting chrome**: Workspace trust controls live inside workspace context menus rather than noisy warning badges on every sidebar row.
 3. **Delicate session status indicators**: Expanded workspace session rows use a `9px` `1px`-stroke hollow circle when idle, amber (`#fab219`) when awaiting approval, blue (`#2a78d6`) on unread background completion, and a subtle pulsing dot when running.
 4. **Uncluttered session titles**: Workspace-grouped rows use a horizontal right-edge mask fade (`.df-title-fade`) and omit right-side timestamps so CJK and English titles stay legible; timestamps appear in tooltips and Date-grouped mode.
-5. **Reduced motion**: `@media (prefers-reduced-motion: reduce)` disables popover and button transitions cleanly.
+5. **Neutral Bypass permissions chrome**: When `Bypass permissions` mode is selected, both the composer surface and the `PermissionModeSelector` trigger/menu item keep the exact same calm neutral borders and ink tokens as standard modes (preserving `data-bypass-mode` semantics and safe `Shift+Tab` mode cycling without red warning rings).
+6. **Reduced motion**: `@media (prefers-reduced-motion: reduce)` disables popover and button transitions cleanly.
