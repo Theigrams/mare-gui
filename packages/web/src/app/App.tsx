@@ -334,6 +334,18 @@ const SideConversationSlot = memo(function SideConversationSlot({
     }),
     shallowEqual,
   );
+  const handleSendFollowUp = useCallback(
+    (text: string) => controller.composer.sendSidePrompt?.(text),
+    [controller],
+  );
+  const handleCancelTurn = useCallback(
+    () => controller.composer.cancelSideTurn?.(),
+    [controller],
+  );
+  const handleClear = useCallback(
+    () => controller.composer.clearSideConversation?.(),
+    [controller],
+  );
   const handleClose = useCallback(() => {
     void controller.composer.closeSideConversation?.();
   }, [controller]);
@@ -346,6 +358,9 @@ const SideConversationSlot = memo(function SideConversationSlot({
     <SideConversationCard
       sideConversation={slice.sideConversation}
       workspaceRoot={slice.cwd}
+      onSendFollowUp={handleSendFollowUp}
+      onCancelTurn={handleCancelTurn}
+      onClear={handleClear}
       onClose={handleClose}
       onOpenFile={onOpenFile}
       onOpenExternal={handleOpenExternal}
@@ -1005,10 +1020,6 @@ function MareWorkspaceView() {
         composer={
           <>
             <InteractionSlot controller={controller} />
-            <SideConversationSlot
-              controller={controller}
-              onOpenFile={handleOpenFile}
-            />
             <ComposerSlot
               controller={controller}
               onAddWorkspace={handleAddWorkspaceVoid}
@@ -1048,6 +1059,11 @@ function MareWorkspaceView() {
         onSelectRightView={setActiveRightView}
         onOpenSettings={handleOpenSettings}
         onAddWorkspace={handleAddWorkspaceVoid}
+      />
+
+      <SideConversationSlot
+        controller={controller}
+        onOpenFile={handleOpenFile}
       />
 
       <UiOverlaySlot controller={controller} onOpenFile={handleOpenFile} />

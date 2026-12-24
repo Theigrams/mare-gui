@@ -998,28 +998,51 @@ describe("Slash command dispatch, ui.set_editor, popover tags & /btw side card",
     expect(html).not.toContain("tui-only-cmd");
   });
 
-  it("renders SideConversationCard with /btw header, prompt, streaming answer, tool pill, and Close Esc button", () => {
+  it("renders floating multi-turn SideConversationCard with Side chat header, user bubble, reasoning collapsible, Markdown answer, Follow up input, and Clear/Close buttons", () => {
     const html = renderToStaticMarkup(
       createElement(SideConversationCard, {
         sideConversation: {
           id: "side-1",
           sessionId: "sess-1",
           model: "gpt-6.3-astra",
-          prompt: "What does store=false do?",
-          streamingText: "It avoids server-side storage while keeping prefix cache.",
-          activeToolName: "read_file",
-          status: "streaming",
+          selected: true,
+          status: "settled",
+          turns: [
+            {
+              turnId: "t-1",
+              prompt: "What does store=false do?",
+              reasoning: "Checking Responses API prefix caching semantics.",
+              answer:
+                "It avoids server-side storage while keeping `prompt_cache_key` prefix cache.",
+              status: "settled",
+            },
+            {
+              turnId: "t-2",
+              prompt: "And does it support follow-ups?",
+              reasoning: "",
+              answer: "Yes, multi-turn follow-ups stay isolated in Side chat.",
+              activeToolName: "read_file",
+              status: "streaming",
+            },
+          ],
         },
+        onSendFollowUp: async () => ({ ok: true }),
+        onCancelTurn: async () => {},
+        onClear: async () => {},
         onClose: () => {},
       }),
     );
 
-    expect(html).toContain("Side question");
-    expect(html).toContain("/btw");
+    expect(html).toContain("Side chat");
     expect(html).toContain("gpt-6.3-astra");
-    expect(html).toContain("read_file");
     expect(html).toContain("What does store=false do?");
-    expect(html).toContain("Close");
-    expect(html).toContain("Esc");
+    expect(html).toContain("Checking Responses API prefix caching semantics.");
+    expect(html).toContain("prompt_cache_key");
+    expect(html).toContain("And does it support follow-ups?");
+    expect(html).toContain("Running read_file");
+    expect(html).toContain('placeholder="Follow up..."');
+    expect(html).toContain('aria-label="Clear side chat"');
+    expect(html).toContain('aria-label="Close side chat"');
+    expect(html).toContain('aria-label="Stop side response"');
   });
 });
