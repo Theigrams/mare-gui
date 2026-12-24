@@ -40,6 +40,7 @@ import {
   type SessionSearchHit,
   type SessionStatus,
   type SessionSummary,
+  type SideConversationTurn,
   type SlashCommandInfo,
   type SlashCommandSource,
   type SubagentActions,
@@ -277,6 +278,17 @@ interface WireCommandMatchResult {
 interface WireCommandsRunResult {
   result?: unknown;
 }
+
+const SESSION_SUBSCRIBE_FILTER = {
+  include: ["*"],
+  exclude: [
+    "request/*",
+    "input/*",
+    "agent/step-ready",
+    "session/recorded",
+    "llm/usage",
+  ],
+};
 
 const KNOWN_MARE_BUILTIN_COMMANDS = new Set<string>([
   "btw",
@@ -3214,7 +3226,7 @@ export function createLiveAppController(
 
     let subResult: { mode: string };
     try {
-      subResult = await recovery.subscribe(sessionId);
+      subResult = await recovery.subscribe(sessionId, SESSION_SUBSCRIBE_FILTER);
     } catch (err) {
       if (!disposed) {
         const cur = conversations.get(sessionId);
@@ -3572,7 +3584,7 @@ export function createLiveAppController(
 
           if (disposed || selectionVersion !== myVersion) return summary;
 
-          await recovery.subscribe(summary.sessionId);
+          await recovery.subscribe(summary.sessionId, SESSION_SUBSCRIBE_FILTER);
           if (disposed || selectionVersion !== myVersion) return summary;
 
           await Promise.all([
@@ -3820,8 +3832,14 @@ export function createLiveAppController(
 
         if (disposed || selectionVersion !== myVersion) return nextSummary;
 
-        await recovery.subscribe(nextSummary.sessionId);
-        await refreshSessionMetadata(nextSummary.sessionId);
+        await recovery.subscribe(
+          nextSummary.sessionId,
+          SESSION_SUBSCRIBE_FILTER,
+        );
+        await Promise.all([
+          attachUiBridge(nextSummary.sessionId),
+          refreshSessionMetadata(nextSummary.sessionId),
+        ]);
         return nextSummary;
       },
 
@@ -4014,6 +4032,34 @@ export function createLiveAppController(
           updateSessionSummary(sid, { ephemeral: false });
           emit();
         }
+        // Strict isolation: when the floating Side chat is open and currently focused on the host,
+        // unfocus it (`/btw toggle`) before sending a main-thread prompt so Mare routes cleanly
+        // to the main conversation without closing or polluting the side chat.
+        const activeConv = conversations.get(sid);
+        if (
+          activeConv?.sideConversation &&
+          activeConv.sideConversation.selected !== false
+        ) {
+          try {
+            await client.call("commands.run", {
+              session_id: sid,
+              line: "/btw toggle",
+            });
+            const latest = conversations.get(sid);
+            if (latest?.sideConversation) {
+              conversations.set(sid, {
+                ...latest,
+                sideConversation: {
+                  ...latest.sideConversation,
+                  selected: false,
+                },
+              });
+              emit();
+            }
+          } catch {
+            // Proceed even if side chat already closed on host.
+          }
+        }
         const shouldPollFallbackTitle =
           isUntitledSession(sid) && !manualRenamedSessionIds.has(sid);
         await client.call("agent.prompt", {
@@ -4034,6 +4080,27 @@ export function createLiveAppController(
       ) {
         const sid = requireActiveSessionId();
         const conv = conversations.get(sid);
+        if (conv?.sideConversation && conv.sideConversation.selected !== false) {
+          try {
+            await client.call("commands.run", {
+              session_id: sid,
+              line: "/btw toggle",
+            });
+            const latest = conversations.get(sid);
+            if (latest?.sideConversation) {
+              conversations.set(sid, {
+                ...latest,
+                sideConversation: {
+                  ...latest.sideConversation,
+                  selected: false,
+                },
+              });
+              emit();
+            }
+          } catch {
+            // Proceed even if side chat already closed on host.
+          }
+        }
         const turnId = opts?.expectedTurnId ?? conv?.activeTurnId;
         await client.call("agent.steer", {
           session_id: sid,
@@ -4401,28 +4468,46 @@ export function createLiveAppController(
           emit();
         }
 
-        // Seed prompt immediately when opening or querying a /btw or /side conversation.
-        const sidePromptMatch = /^\/(?:btw|side)\s+([\s\S]+)$/i.exec(resolvedLine);
-        if (sidePromptMatch) {
-          const sideArg = sidePromptMatch[1]!.trim();
-          if (sideArg && !/^(?:close|clear|stop|cancel)$/i.test(sideArg)) {
-            const curConv = conversations.get(sid);
-            if (curConv) {
+        // Seed pending turn (or open empty side chat) when invoking /btw or /side.
+        const sideCmdMatch = /^\/(?:btw|side)(?:\s+([\s\S]*))?$/i.exec(resolvedLine);
+        if (sideCmdMatch) {
+          const sideArg = (sideCmdMatch[1] ?? "").trim();
+          const curConv = conversations.get(sid);
+          if (curConv && !/^(?:close|clear|stop|cancel|toggle)$/i.test(sideArg)) {
+            const existing = curConv.sideConversation;
+            if (sideArg) {
+              const pendingTurn: SideConversationTurn = {
+                turnId: "",
+                prompt: sideArg,
+                reasoning: "",
+                answer: "",
+                status: "streaming",
+              };
               conversations.set(sid, {
                 ...curConv,
                 sideConversation: {
-                  id: curConv.sideConversation?.id ?? "",
+                  id: existing?.id ?? "",
                   sessionId: sid,
-                  ...(curConv.sideConversation?.model
-                    ? { model: curConv.sideConversation.model }
-                    : {}),
-                  prompt: sideArg,
-                  streamingText: "",
-                  status: "open",
+                  ...(existing?.model ? { model: existing.model } : {}),
+                  selected: true,
+                  turns: [...(existing?.turns ?? []), pendingTurn],
+                  status: "streaming",
                 },
               });
-              emit();
+            } else {
+              conversations.set(sid, {
+                ...curConv,
+                sideConversation: {
+                  id: existing?.id ?? "",
+                  sessionId: sid,
+                  ...(existing?.model ? { model: existing.model } : {}),
+                  selected: true,
+                  turns: existing?.turns ?? [],
+                  status: existing?.status ?? "open",
+                },
+              });
             }
+            emit();
           }
         }
 
@@ -4552,6 +4637,173 @@ export function createLiveAppController(
           });
         } catch {
           // Ignore if overlay is already closed or host does not support ui.close_overlay.
+        }
+      },
+
+      async sendSidePrompt(
+        text: string,
+      ): Promise<{ ok: boolean; error?: string }> {
+        const trimmed = text.trim();
+        if (!trimmed) {
+          return { ok: false };
+        }
+        const sid = requireActiveSessionId();
+        const conv = conversations.get(sid);
+        if (!conv?.sideConversation) {
+          const res = await controller.composer.runSlashCommand?.(
+            `/btw ${trimmed}`,
+          );
+          return res?.error ? { ok: false, error: res.error } : { ok: true };
+        }
+
+        if (conv.sideConversation.selected === false) {
+          try {
+            await client.call("commands.run", {
+              session_id: sid,
+              line: "/btw toggle",
+            });
+            const latest = conversations.get(sid);
+            if (latest?.sideConversation) {
+              conversations.set(sid, {
+                ...latest,
+                sideConversation: {
+                  ...latest.sideConversation,
+                  selected: true,
+                },
+              });
+              emit();
+            }
+          } catch (err) {
+            const errMsg = formatUserError(err, "Failed to focus side chat.");
+            emitToast({ tone: "error", message: errMsg });
+            return { ok: false, error: errMsg };
+          }
+        }
+
+        const pendingTurn: SideConversationTurn = {
+          turnId: "",
+          prompt: trimmed,
+          reasoning: "",
+          answer: "",
+          status: "streaming",
+        };
+        const beforeSend = conversations.get(sid);
+        const pendingIndex = beforeSend?.sideConversation?.turns.length ?? 0;
+        if (beforeSend?.sideConversation) {
+          conversations.set(sid, {
+            ...beforeSend,
+            sideConversation: {
+              ...beforeSend.sideConversation,
+              selected: true,
+              turns: [...beforeSend.sideConversation.turns, pendingTurn],
+              status: "streaming",
+            },
+          });
+          emit();
+        }
+
+        try {
+          const res = await client.call<{ status?: string; turn_id?: string }>(
+            "agent.prompt",
+            {
+              session_id: sid,
+              input: trimmed,
+            },
+          );
+          if (typeof res?.turn_id === "string" && res.turn_id.length > 0) {
+            const afterSend = conversations.get(sid);
+            if (afterSend?.sideConversation) {
+              const updatedTurns = afterSend.sideConversation.turns.map(
+                (turn, i) =>
+                  i === pendingIndex && turn.turnId === ""
+                    ? { ...turn, turnId: res.turn_id! }
+                    : turn,
+              );
+              conversations.set(sid, {
+                ...afterSend,
+                sideConversation: {
+                  ...afterSend.sideConversation,
+                  turns: updatedTurns,
+                },
+              });
+              emit();
+            }
+          }
+          return { ok: true };
+        } catch (err) {
+          const errMsg = formatUserError(
+            err,
+            "Failed to send side chat question.",
+          );
+          const afterErr = conversations.get(sid);
+          if (afterErr?.sideConversation) {
+            const updatedTurns = afterErr.sideConversation.turns.map((turn, i) =>
+              i === pendingIndex && turn.status === "streaming"
+                ? { ...turn, status: "error" as const, error: errMsg }
+                : turn,
+            );
+            conversations.set(sid, {
+              ...afterErr,
+              sideConversation: {
+                ...afterErr.sideConversation,
+                turns: updatedTurns,
+                status: "error",
+              },
+            });
+            emit();
+          }
+          emitToast({ tone: "error", message: errMsg });
+          return { ok: false, error: errMsg };
+        }
+      },
+
+      async cancelSideTurn(): Promise<void> {
+        const sid = activeSessionId;
+        if (!sid) return;
+        const conv = conversations.get(sid);
+        const turns = conv?.sideConversation?.turns ?? [];
+        const streamingTurn = [...turns]
+          .reverse()
+          .find((t) => t.status === "streaming" && t.turnId.length > 0);
+        if (!streamingTurn) return;
+        try {
+          await client.call("agent.cancel", {
+            session_id: sid,
+            turn_id: streamingTurn.turnId,
+          });
+        } catch {
+          // Ignore if turn already settled.
+        }
+      },
+
+      async clearSideConversation(): Promise<void> {
+        const sid = activeSessionId;
+        if (!sid) return;
+        const cur = conversations.get(sid);
+        if (cur?.sideConversation) {
+          conversations.set(sid, {
+            ...cur,
+            sideConversation: {
+              ...cur.sideConversation,
+              id: "",
+              selected: true,
+              turns: [],
+              status: "open",
+            },
+          });
+          emit();
+        }
+        try {
+          await client.call("commands.run", {
+            session_id: sid,
+            line: "/btw close",
+          });
+          await client.call("commands.run", {
+            session_id: sid,
+            line: "/btw",
+          });
+        } catch {
+          // Best-effort reset on host.
         }
       },
 

@@ -972,4 +972,155 @@ describe.skipIf(skipE2e)("Real mare + provider-faux Web Gateway E2E", () => {
     },
     30_000,
   );
+
+  it(
+    "delivers conversation/{opened,stream,settled} for /btw when events.subscribe includes wildcard filter",
+    async () => {
+      const rootTmp = mkdtempSync(path.join(tmpdir(), "mare-gui-e2e-btw-"));
+      cleanups.push(async () => {
+        rmSync(rootTmp, { recursive: true, force: true });
+      });
+
+      const fakeHome = path.join(rootTmp, "home");
+      const xdgConfig = path.join(rootTmp, "xdg-config");
+      const xdgState = path.join(rootTmp, "xdg-state");
+      const xdgCache = path.join(rootTmp, "xdg-cache");
+      const marePluginsDir = path.join(xdgConfig, "mare", "plugins");
+      mkdirSync(fakeHome, { recursive: true });
+      mkdirSync(marePluginsDir, { recursive: true });
+      mkdirSync(xdgState, { recursive: true });
+      mkdirSync(xdgCache, { recursive: true });
+
+      copyFileSync(
+        MARE_FAUX_PLUGIN_SRC,
+        path.join(marePluginsDir, "provider-faux.lua"),
+      );
+      writeFileSync(
+        path.join(xdgConfig, "mare", "init.lua"),
+        [
+          'mare.setup { model = "faux/echo", update_check = false }',
+          'mare.plugin("onboarding", { plugins = false })',
+          'mare.plugin("llm", { models_dev = false })',
+          "",
+        ].join("\n"),
+        "utf8",
+      );
+
+      const repo = path.join(rootTmp, "repo-btw");
+      initTempGitRepo(repo, "app.ts", "export const ok = true;\n");
+
+      const fauxScript = [
+        {
+          reasoning: "Inspecting side question.",
+          text: "Side chat answer from real mare.",
+        },
+      ];
+      const scriptPath = path.join(rootTmp, "faux-btw-script.json");
+      writeFileSync(scriptPath, JSON.stringify(fauxScript), "utf8");
+
+      const gatewayEnv: NodeJS.ProcessEnv = {
+        ...process.env,
+        HOME: fakeHome,
+        XDG_CONFIG_HOME: xdgConfig,
+        XDG_STATE_HOME: xdgState,
+        XDG_CACHE_HOME: xdgCache,
+        MARE_FAUX_SCRIPT: scriptPath,
+        MARE_GUI_BUNDLED_PLUGINS: "0",
+        PORT: "0",
+      };
+      delete gatewayEnv.MARE_URL;
+      delete gatewayEnv.MARE_TOKEN;
+      delete gatewayEnv.MARE_ALLOWED_ROOTS;
+
+      const { child: gatewayChild, port } = await startIsolatedGatewayProcess(
+        gatewayEnv,
+        repo,
+      );
+      cleanups.push(() => stopProcess(gatewayChild));
+
+      const ws = new WebSocket(`ws://127.0.0.1:${port}/rpc`, {
+        headers: {
+          Origin: `http://127.0.0.1:${port}`,
+          "Sec-Fetch-Site": "same-origin",
+        },
+      });
+      await new Promise<void>((resolve, reject) => {
+        ws.once("open", () => resolve());
+        ws.once("error", reject);
+      });
+      cleanups.push(() => {
+        if (ws.readyState === WebSocket.OPEN) ws.close();
+      });
+
+      const rpc = new SimpleRpcClient(ws);
+      await rpc.request("initialize", {
+        protocol_version: "3.2",
+        client: { name: "mare-gui-e2e-btw", version: "0.1.0" },
+        capabilities: { approvals: true, ui: true },
+      });
+
+      const session = (await rpc.request("session.create", {
+        cwd: repo,
+        subscribe: false,
+      })) as { session_id: string };
+      expect(session.session_id).toBeTruthy();
+
+      await rpc.request("events.subscribe", {
+        session_id: session.session_id,
+        include: ["*"],
+        exclude: [
+          "request/*",
+          "input/*",
+          "agent/step-ready",
+          "session/recorded",
+          "llm/usage",
+        ],
+      });
+      await rpc.request("ui.attach", { session_id: session.session_id });
+
+      await rpc.request("commands.run", {
+        session_id: session.session_id,
+        line: "/btw hello",
+        input: {
+          draft_text: "/btw hello",
+          delivery: "prompt",
+        },
+      });
+
+      const opened = await rpc.waitFor(
+        (f) =>
+          f.method === "event" &&
+          f.params?.type === "conversation/opened" &&
+          f.params?.session_id === session.session_id,
+        15_000,
+        "conversation/opened for /btw",
+      );
+      expect((opened.params?.data as { id?: string } | undefined)?.id).toBeTruthy();
+
+      const streamed = await rpc.waitFor(
+        (f) =>
+          f.method === "event" &&
+          f.params?.type === "conversation/stream" &&
+          f.params?.session_id === session.session_id,
+        15_000,
+        "conversation/stream for /btw",
+      );
+      expect(streamed.params?.data).toBeTruthy();
+
+      const settled = await rpc.waitFor(
+        (f) =>
+          f.method === "event" &&
+          f.params?.type === "conversation/settled" &&
+          f.params?.session_id === session.session_id,
+        15_000,
+        "conversation/settled for /btw",
+      );
+      const settledData = settled.params?.data as { text?: string; prompt?: string };
+      expect(settledData?.text).toContain("Side chat answer from real mare.");
+
+      ws.close();
+      await stopProcess(gatewayChild);
+    },
+    30_000,
+  );
 });

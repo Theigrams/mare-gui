@@ -750,14 +750,26 @@ export function createFixtureController(
           if (/^(?:close|clear|stop|cancel)$/i.test(rest)) {
             conv.sideConversation = null;
           } else {
+            const existing = conv.sideConversation;
+            const nextTurns = rest
+              ? [
+                  ...(existing?.turns ?? []),
+                  {
+                    turnId: `side-turn-${Date.now()}`,
+                    prompt: rest,
+                    reasoning: "",
+                    answer: `Fixture side answer for: ${rest}`,
+                    status: "settled" as const,
+                  },
+                ]
+              : (existing?.turns ?? []);
             conv.sideConversation = {
-              id: `side-${Date.now()}`,
+              id: existing?.id || `side-${Date.now()}`,
               sessionId: conv.sessionId,
               model: conv.currentModelRef,
-              prompt: rest || "Side question",
-              streamingText: `Fixture side answer for: ${rest || "your question"}`,
-              answerText: `Fixture side answer for: ${rest || "your question"}`,
-              status: "settled",
+              selected: true,
+              turns: nextTurns,
+              status: nextTurns.length > 0 ? "settled" : "open",
             };
           }
           emit();
@@ -804,6 +816,48 @@ export function createFixtureController(
       async closeUiOverlay() {
         if (!activeSessionId || !conversations[activeSessionId]) return;
         conversations[activeSessionId]!.activeUiOverlay = null;
+        emit();
+      },
+      async sendSidePrompt(text: string): Promise<{ ok: boolean; error?: string }> {
+        const trimmed = text.trim();
+        if (!trimmed || !activeSessionId || !conversations[activeSessionId]) {
+          return { ok: false };
+        }
+        const conv = conversations[activeSessionId]!;
+        const existing = conv.sideConversation;
+        conv.sideConversation = {
+          id: existing?.id || `side-${Date.now()}`,
+          sessionId: conv.sessionId,
+          model: existing?.model ?? conv.currentModelRef,
+          selected: true,
+          turns: [
+            ...(existing?.turns ?? []),
+            {
+              turnId: `side-turn-${Date.now()}`,
+              prompt: trimmed,
+              reasoning: "",
+              answer: `Fixture follow-up answer for: ${trimmed}`,
+              status: "settled",
+            },
+          ],
+          status: "settled",
+        };
+        emit();
+        return { ok: true };
+      },
+      async cancelSideTurn() {
+        // No-op in synchronous fixture mode
+      },
+      async clearSideConversation() {
+        if (!activeSessionId || !conversations[activeSessionId]) return;
+        const conv = conversations[activeSessionId]!;
+        if (!conv.sideConversation) return;
+        conv.sideConversation = {
+          ...conv.sideConversation,
+          turns: [],
+          status: "open",
+          selected: true,
+        };
         emit();
       },
       async closeSideConversation() {

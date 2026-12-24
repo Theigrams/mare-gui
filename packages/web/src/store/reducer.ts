@@ -10,6 +10,7 @@ import type {
   ReasoningTimelineItem,
   SessionStatus,
   SideConversationState,
+  SideConversationTurn,
   SubagentStatus,
   SubagentSummary,
   SystemTimelineItem,
@@ -1808,6 +1809,25 @@ export function applyEventToConversation(
     case "status/changed": {
       const nextStatus = mapWireStateToSessionStatus(asString(data.state));
       const modelRef = asString(data.model);
+      // When a side conversation (`/btw`) is open and focused while no main turn is
+      // active, Mare's `conversations.lua` intercepts `agent.get` and reports the side
+      // turn's busy state on `status/changed`. Never show a ghost spinner on the main thread!
+      const sideBusyWithoutMainTurn =
+        nextStatus === "running" &&
+        !conv.activeTurnId &&
+        Boolean(
+          conv.sideConversation &&
+            (conv.sideConversation.selected !== false ||
+              conv.sideConversation.status === "streaming"),
+        );
+      if (sideBusyWithoutMainTurn) {
+        return {
+          conversation: {
+            ...conv,
+            currentModelRef: modelRef ?? conv.currentModelRef,
+          },
+        };
+      }
       return {
         conversation: {
           ...conv,
@@ -2115,18 +2135,22 @@ export function applyEventToConversation(
         return { conversation: conv };
       }
       const model = asString(data.model);
-      const existingPrompt =
+      const existingPendingTurns =
         conv.sideConversation &&
         (conv.sideConversation.id === id || conv.sideConversation.id === "")
-          ? conv.sideConversation.prompt
-          : undefined;
+          ? conv.sideConversation.turns
+          : [];
       const sideConversation: SideConversationState = {
         id,
         sessionId: targetSid,
         ...(model ? { model } : {}),
-        ...(existingPrompt ? { prompt: existingPrompt } : {}),
-        streamingText: "",
-        status: "open",
+        selected: true,
+        turns: existingPendingTurns,
+        status: existingPendingTurns.some((t) => t.status === "streaming")
+          ? "streaming"
+          : existingPendingTurns.length > 0
+            ? "settled"
+            : "open",
       };
       return {
         conversation: {
@@ -2144,48 +2168,88 @@ export function applyEventToConversation(
       }
       const ev = asRecord(data.event);
       const evType = asString(ev?.type);
+      const turnId = asString(data.turn_id) ?? "";
+
       const prev: SideConversationState =
-        conv.sideConversation && (!id || conv.sideConversation.id === id || conv.sideConversation.id === "")
-          ? { ...conv.sideConversation, id: id ?? conv.sideConversation.id }
+        conv.sideConversation &&
+        (!id ||
+          conv.sideConversation.id === id ||
+          conv.sideConversation.id === "")
+          ? {
+              ...conv.sideConversation,
+              id: id ?? conv.sideConversation.id,
+            }
           : {
               id: id ?? "side",
               sessionId: targetSid,
-              streamingText: "",
+              selected: true,
+              turns: [],
               status: "streaming",
             };
 
-      let next: SideConversationState = {
-        ...prev,
+      const nextTurns = prev.turns.map((t) => ({ ...t }));
+      let idx = turnId
+        ? nextTurns.findIndex((t) => t.turnId === turnId)
+        : -1;
+      if (idx < 0) {
+        // Adopt the oldest optimistic pending turn (`turnId === ""`) if present.
+        idx = nextTurns.findIndex(
+          (t) => t.turnId === "" && t.status === "streaming",
+        );
+      }
+      if (idx < 0 && !turnId && nextTurns.length > 0) {
+        const lastIdx = nextTurns.length - 1;
+        if (nextTurns[lastIdx]?.status === "streaming") {
+          idx = lastIdx;
+        }
+      }
+      if (idx < 0) {
+        nextTurns.push({
+          turnId,
+          prompt: "",
+          reasoning: "",
+          answer: "",
+          status: "streaming",
+        });
+        idx = nextTurns.length - 1;
+      }
+
+      const currentTurn = nextTurns[idx]!;
+      const updatedTurn: SideConversationTurn = {
+        ...currentTurn,
+        turnId: turnId || currentTurn.turnId,
         status: "streaming",
         error: undefined,
       };
-      if (evType === "text_delta") {
+
+      if (evType === "reasoning_delta") {
         const delta = asString(ev?.delta) ?? "";
-        next = {
-          ...next,
-          streamingText: `${prev.streamingText}${delta}`,
-          activeToolName: undefined,
-        };
+        updatedTurn.reasoning = `${updatedTurn.reasoning}${delta}`;
+      } else if (evType === "text_delta") {
+        const delta = asString(ev?.delta) ?? "";
+        updatedTurn.answer = `${updatedTurn.answer}${delta}`;
+        updatedTurn.activeToolName = undefined;
       } else if (evType === "tool_start") {
-        const toolName =
+        const callRec = asRecord(ev?.call);
+        updatedTurn.activeToolName =
+          asString(callRec?.name) ??
           asString(ev?.name) ??
           asString(ev?.tool) ??
           asString(ev?.tool_name) ??
           "tool";
-        next = {
-          ...next,
-          activeToolName: toolName,
-        };
       } else if (evType === "tool_result") {
-        next = {
-          ...next,
-          activeToolName: undefined,
-        };
+        updatedTurn.activeToolName = undefined;
       }
+
+      nextTurns[idx] = updatedTurn;
       return {
         conversation: {
           ...conv,
-          sideConversation: next,
+          sideConversation: {
+            ...prev,
+            turns: nextTurns,
+            status: "streaming",
+          },
         },
       };
     }
@@ -2196,31 +2260,102 @@ export function applyEventToConversation(
       if (targetSid !== conv.sessionId) {
         return { conversation: conv };
       }
-      const prompt = asString(data.prompt) ?? conv.sideConversation?.prompt;
-      const text = asString(data.text);
+      const turnId = asString(data.turn_id) ?? "";
+      const prompt = asString(data.prompt);
+      const wireText = asString(data.text);
+      const msgRec = asRecord(data.message);
+      const msgContent = Array.isArray(msgRec?.content)
+        ? (msgRec.content as unknown[])
+        : [];
+      const extractedTextParts: string[] = [];
+      const extractedReasoningParts: string[] = [];
+      for (const block of msgContent) {
+        const rec = asRecord(block);
+        if (!rec) continue;
+        const bType = asString(rec.type);
+        const bText = asString(rec.text);
+        if (!bText) continue;
+        if (bType === "text") {
+          extractedTextParts.push(bText);
+        } else if (bType === "reasoning" || bType === "thinking") {
+          extractedReasoningParts.push(bText);
+        }
+      }
       const errRaw = data.error;
       const errMsg =
         typeof errRaw === "string"
           ? errRaw.trim() || undefined
           : asString(asRecord(errRaw)?.message)?.trim() || undefined;
-      const resolvedAnswer = text ?? conv.sideConversation?.streamingText ?? "";
-      const next: SideConversationState = {
-        id,
-        sessionId: targetSid,
-        ...(conv.sideConversation?.model
-          ? { model: conv.sideConversation.model }
-          : {}),
-        ...(prompt ? { prompt } : {}),
-        streamingText: resolvedAnswer,
-        ...(resolvedAnswer ? { answerText: resolvedAnswer } : {}),
+
+      const prev: SideConversationState =
+        conv.sideConversation &&
+        (!id ||
+          conv.sideConversation.id === id ||
+          conv.sideConversation.id === "")
+          ? {
+              ...conv.sideConversation,
+              id: id || conv.sideConversation.id,
+            }
+          : {
+              id,
+              sessionId: targetSid,
+              selected: true,
+              turns: [],
+              status: "settled",
+            };
+
+      const nextTurns = prev.turns.map((t) => ({ ...t }));
+      let idx = turnId
+        ? nextTurns.findIndex((t) => t.turnId === turnId)
+        : -1;
+      if (idx < 0) {
+        idx = nextTurns.findIndex(
+          (t) => t.turnId === "" && t.status === "streaming",
+        );
+      }
+      if (idx < 0) {
+        idx = nextTurns.findIndex((t) => t.status === "streaming");
+      }
+
+      const existingTurn = idx >= 0 ? nextTurns[idx] : undefined;
+      const finalAnswer =
+        (wireText !== undefined && wireText.length > 0 ? wireText : undefined) ??
+        (existingTurn && existingTurn.answer.length > 0
+          ? existingTurn.answer
+          : undefined) ??
+        (extractedTextParts.length > 0
+          ? extractedTextParts.join("\n")
+          : wireText ?? "");
+      const finalReasoning =
+        existingTurn && existingTurn.reasoning.length > 0
+          ? existingTurn.reasoning
+          : extractedReasoningParts.join("\n");
+
+      const settledTurn: SideConversationTurn = {
+        turnId: turnId || existingTurn?.turnId || `side-turn-${event.seq}`,
+        prompt: prompt ?? existingTurn?.prompt ?? "",
+        reasoning: finalReasoning,
+        answer: finalAnswer,
         activeToolName: undefined,
         status: errMsg ? "error" : "settled",
         ...(errMsg ? { error: errMsg } : {}),
       };
+
+      if (idx >= 0) {
+        nextTurns[idx] = settledTurn;
+      } else {
+        nextTurns.push(settledTurn);
+      }
+
+      const anyStreaming = nextTurns.some((t) => t.status === "streaming");
       return {
         conversation: {
           ...conv,
-          sideConversation: next,
+          sideConversation: {
+            ...prev,
+            turns: nextTurns,
+            status: anyStreaming ? "streaming" : errMsg ? "error" : "settled",
+          },
         },
       };
     }
@@ -2233,6 +2368,17 @@ export function applyEventToConversation(
       }
       if (id && conv.sideConversation.id && conv.sideConversation.id !== id) {
         return { conversation: conv };
+      }
+      if (typeof data.selected === "boolean") {
+        return {
+          conversation: {
+            ...conv,
+            sideConversation: {
+              ...conv.sideConversation,
+              selected: data.selected,
+            },
+          },
+        };
       }
       return { conversation: conv };
     }

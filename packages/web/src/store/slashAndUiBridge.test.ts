@@ -121,22 +121,30 @@ afterEach(() => {
 });
 
 describe("reducer: conversation/* side conversations & commands/changed", () => {
-  it("tracks full /btw side conversation lifecycle (opened -> stream -> settled -> closed)", () => {
+  it("tracks multi-turn /btw side conversation lifecycle (opened -> reasoning/tool/text stream -> settled -> follow-up -> closed) and prevents ghost main spinner", () => {
     const acc = new Map<string, ItemDeltaAccumulator>();
     let conv = createEmptyConversation("sess-1", "/ws/app", "Main");
-    // Seed a prompt before conversation/opened arrives
+    // Seed an optimistic pending turn before conversation/opened arrives
     conv = {
       ...conv,
       sideConversation: {
         id: "",
         sessionId: "sess-1",
-        prompt: "What does this hook do?",
-        streamingText: "",
-        status: "open",
+        selected: true,
+        turns: [
+          {
+            turnId: "",
+            prompt: "What does this hook do?",
+            reasoning: "",
+            answer: "",
+            status: "streaming",
+          },
+        ],
+        status: "streaming",
       },
     };
 
-    // 1. conversation/opened preserves seeded prompt and captures id + model
+    // 1. conversation/opened adopts pending turn and captures id + model
     let res = applyEventToConversation(
       conv,
       acc,
@@ -151,36 +159,43 @@ describe("reducer: conversation/* side conversations & commands/changed", () => 
       id: "side-1",
       sessionId: "sess-1",
       model: "openai/gpt-5",
-      prompt: "What does this hook do?",
-      streamingText: "",
-      status: "open",
+      selected: true,
+      turns: [
+        {
+          turnId: "",
+          prompt: "What does this hook do?",
+          reasoning: "",
+          answer: "",
+          status: "streaming",
+        },
+      ],
+      status: "streaming",
     });
 
-    // 2. conversation/stream tool_start, tool_result, and text_delta
+    // Ghost main spinner guard: status/changed working while no main activeTurnId MUST NOT flip main status to running
     res = applyEventToConversation(
       conv,
       acc,
-      makeEvent("conversation/stream", {
-        id: "side-1",
-        session_id: "sess-1",
-        event: { type: "tool_start", name: "read" },
-      }, 2),
+      makeEvent("status/changed", { state: "working", model: "openai/gpt-5" }, 2),
     );
     conv = res.conversation;
-    expect(conv.sideConversation?.status).toBe("streaming");
-    expect(conv.sideConversation?.activeToolName).toBe("read");
+    expect(conv.status).toBe("idle");
+    expect(res.sessionStatus).toBeUndefined();
 
+    // 2. conversation/stream reasoning_delta, tool_start (nested call.name), tool_result, and text_delta
     res = applyEventToConversation(
       conv,
       acc,
       makeEvent("conversation/stream", {
         id: "side-1",
         session_id: "sess-1",
-        event: { type: "tool_result", name: "read" },
+        turn_id: "st-1",
+        event: { type: "reasoning_delta", delta: "Checking hook file..." },
       }, 3),
     );
     conv = res.conversation;
-    expect(conv.sideConversation?.activeToolName).toBeUndefined();
+    expect(conv.sideConversation?.turns[0]?.turnId).toBe("st-1");
+    expect(conv.sideConversation?.turns[0]?.reasoning).toBe("Checking hook file...");
 
     res = applyEventToConversation(
       conv,
@@ -188,56 +203,132 @@ describe("reducer: conversation/* side conversations & commands/changed", () => 
       makeEvent("conversation/stream", {
         id: "side-1",
         session_id: "sess-1",
-        event: { type: "text_delta", delta: "It runs " },
+        turn_id: "st-1",
+        event: { type: "tool_start", call: { id: "c1", name: "read" } },
       }, 4),
     );
     conv = res.conversation;
+    expect(conv.sideConversation?.turns[0]?.activeToolName).toBe("read");
+
     res = applyEventToConversation(
       conv,
       acc,
       makeEvent("conversation/stream", {
         id: "side-1",
         session_id: "sess-1",
-        event: { type: "text_delta", delta: "after commit." },
+        turn_id: "st-1",
+        event: { type: "tool_result", call: { id: "c1", name: "read" } },
       }, 5),
     );
     conv = res.conversation;
-    expect(conv.sideConversation?.streamingText).toBe("It runs after commit.");
+    expect(conv.sideConversation?.turns[0]?.activeToolName).toBeUndefined();
 
-    // 3. conversation/settled finalizes answerText
+    res = applyEventToConversation(
+      conv,
+      acc,
+      makeEvent("conversation/stream", {
+        id: "side-1",
+        session_id: "sess-1",
+        turn_id: "st-1",
+        event: { type: "text_delta", delta: "It runs " },
+      }, 6),
+    );
+    conv = res.conversation;
+    res = applyEventToConversation(
+      conv,
+      acc,
+      makeEvent("conversation/stream", {
+        id: "side-1",
+        session_id: "sess-1",
+        turn_id: "st-1",
+        event: { type: "text_delta", delta: "after commit." },
+      }, 7),
+    );
+    conv = res.conversation;
+    expect(conv.sideConversation?.turns[0]?.answer).toBe("It runs after commit.");
+
+    // 3. conversation/settled finalizes turn 1
     res = applyEventToConversation(
       conv,
       acc,
       makeEvent("conversation/settled", {
         id: "side-1",
         session_id: "sess-1",
+        turn_id: "st-1",
         prompt: "What does this hook do?",
         text: "It runs after commit.",
-      }, 6),
+      }, 8),
     );
     conv = res.conversation;
     expect(conv.sideConversation?.status).toBe("settled");
-    expect(conv.sideConversation?.answerText).toBe("It runs after commit.");
+    expect(conv.sideConversation?.turns).toHaveLength(1);
+    expect(conv.sideConversation?.turns[0]).toMatchObject({
+      turnId: "st-1",
+      prompt: "What does this hook do?",
+      reasoning: "Checking hook file...",
+      answer: "It runs after commit.",
+      status: "settled",
+    });
 
-    // 4. conversation/changed keeps state; mismatched session is ignored
+    // 4. Second follow-up turn appends cleanly to turns[] and conversation/changed updates selected
+    res = applyEventToConversation(
+      conv,
+      acc,
+      makeEvent("conversation/changed", {
+        id: "side-1",
+        session_id: "sess-1",
+        selected: false,
+      }, 9),
+    );
+    conv = res.conversation;
+    expect(conv.sideConversation?.selected).toBe(false);
+
+    res = applyEventToConversation(
+      conv,
+      acc,
+      makeEvent("conversation/settled", {
+        id: "side-1",
+        session_id: "sess-1",
+        turn_id: "st-2",
+        prompt: "Can it fail?",
+        text: "Yes, if tests fail.",
+        message: {
+          role: "assistant",
+          content: [
+            { type: "reasoning", text: "Checking exit codes." },
+            { type: "text", text: "Yes, if tests fail." },
+          ],
+        },
+      }, 10),
+    );
+    conv = res.conversation;
+    expect(conv.sideConversation?.turns).toHaveLength(2);
+    expect(conv.sideConversation?.turns[1]).toMatchObject({
+      turnId: "st-2",
+      prompt: "Can it fail?",
+      reasoning: "Checking exit codes.",
+      answer: "Yes, if tests fail.",
+      status: "settled",
+    });
+
+    // 5. Mismatched session close is ignored; matching close clears sideConversation
     res = applyEventToConversation(
       conv,
       acc,
       makeEvent("conversation/closed", {
         id: "side-1",
         session_id: "sess-other",
-      }, 7),
+      }, 11),
     );
     expect(res.conversation.sideConversation?.id).toBe("side-1");
 
-    // 5. conversation/closed for matching session clears sideConversation
     res = applyEventToConversation(
       conv,
       acc,
       makeEvent("conversation/closed", {
         id: "side-1",
         session_id: "sess-1",
-      }, 8),
+      }, 12),
     );
     expect(res.conversation.sideConversation).toBeNull();
   });
@@ -251,13 +342,17 @@ describe("reducer: conversation/* side conversations & commands/changed", () => 
       makeEvent("conversation/settled", {
         id: "side-err",
         session_id: "sess-1",
+        turn_id: "st-err",
         prompt: "Check logs",
         text: "",
         error: { code: "cancelled", message: "Side turn cancelled" },
       }, 1),
     );
     expect(errRes.conversation.sideConversation?.status).toBe("error");
-    expect(errRes.conversation.sideConversation?.error).toBe("Side turn cancelled");
+    expect(errRes.conversation.sideConversation?.turns[0]?.status).toBe("error");
+    expect(errRes.conversation.sideConversation?.turns[0]?.error).toBe(
+      "Side turn cancelled",
+    );
 
     const cmdRes = applyEventToConversation(
       conv,
@@ -408,6 +503,12 @@ describe("liveController: slash commands, /skill shorthand, session switch, and 
           }
           return;
         }
+        case "agent.prompt":
+          reply({ status: "started", turn_id: "side-turn-99" });
+          return;
+        case "agent.cancel":
+          reply({ status: "cancelled" });
+          return;
         case "ui.attach":
         case "ui.close_overlay":
         case "models.list":
@@ -431,12 +532,24 @@ describe("liveController: slash commands, /skill shorthand, session switch, and 
     await controller.connect?.();
     await new Promise((r) => setTimeout(r, 30));
 
-    // 1. ui.attach called on initial session attach
+    // 1. ui.attach called on initial session attach AND events.subscribe passes include: ["*"]
     expect(
       sentCalls.some(
         (c) => c.method === "ui.attach" && c.params.session_id === "sess-1",
       ),
     ).toBe(true);
+    const subCall = sentCalls.find(
+      (c) =>
+        c.method === "events.subscribe" && c.params.session_id === "sess-1",
+    );
+    expect(subCall?.params.include).toEqual(["*"]);
+    expect(subCall?.params.exclude).toEqual([
+      "request/*",
+      "input/*",
+      "agent/step-ready",
+      "session/recorded",
+      "llm/usage",
+    ]);
 
     // 2. commands.list filtered local_only / tui-only and assigned source tags
     const cmds = controller.getState().conversation?.slashCommands ?? [];
@@ -556,7 +669,41 @@ describe("liveController: slash commands, /skill shorthand, session switch, and 
       prepend: true,
     });
 
-    // 6. Session-switching command `/clear` switches active session to `sess-2` and refreshes sessions
+    // 6. Multi-turn /btw isolation: main sendPrompt unfocuses side chat via `/btw toggle`;
+    // sendSidePrompt refocuses via `/btw toggle` and sends `agent.prompt` without touching main items!
+    await controller.composer.runSlashCommand?.("/btw first question");
+    expect(controller.getState().conversation?.sideConversation?.selected).toBe(true);
+    expect(controller.getState().conversation?.sideConversation?.turns).toHaveLength(1);
+
+    const callsBeforeMainPrompt = sentCalls.length;
+    await controller.composer.sendPrompt("main thread prompt");
+    const mainPromptCalls = sentCalls.slice(callsBeforeMainPrompt);
+    expect(mainPromptCalls[0]).toEqual({
+      method: "commands.run",
+      params: { session_id: "sess-1", line: "/btw toggle" },
+    });
+    expect(mainPromptCalls[1]?.method).toBe("agent.prompt");
+    expect(mainPromptCalls[1]?.params.input).toBe("main thread prompt");
+    expect(controller.getState().conversation?.sideConversation?.selected).toBe(false);
+
+    const callsBeforeSideFollowUp = sentCalls.length;
+    const followUpRes = await controller.composer.sendSidePrompt?.("second side question");
+    expect(followUpRes).toEqual({ ok: true });
+    const sideCalls = sentCalls.slice(callsBeforeSideFollowUp);
+    expect(sideCalls[0]).toEqual({
+      method: "commands.run",
+      params: { session_id: "sess-1", line: "/btw toggle" },
+    });
+    expect(sideCalls[1]).toEqual({
+      method: "agent.prompt",
+      params: { session_id: "sess-1", input: "second side question" },
+    });
+    expect(controller.getState().conversation?.sideConversation?.turns).toHaveLength(2);
+    expect(controller.getState().conversation?.sideConversation?.turns[1]?.turnId).toBe(
+      "side-turn-99",
+    );
+
+    // 7. Session-switching command `/clear` switches active session to `sess-2` and refreshes sessions
     const clearRes = await controller.composer.runSlashCommand?.("/clear");
     expect(clearRes).toEqual({ handled: true, switchedSessionId: "sess-2" });
     expect(controller.getState().activeSessionId).toBe("sess-2");

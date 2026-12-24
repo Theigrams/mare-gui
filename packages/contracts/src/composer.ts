@@ -110,5 +110,8 @@ export interface ComposerActions {
     opts?: RunSlashCommandOptions,
   ) => Promise<RunSlashCommandResult>;
   closeUiOverlay?: (id?: string) => Promise<void>;
+  sendSidePrompt?: (text: string) => Promise<{ ok: boolean; error?: string }>;
+  cancelSideTurn?: () => Promise<void>;
+  clearSideConversation?: () => Promise<void>;
   closeSideConversation?: () => Promise<void>;
 }

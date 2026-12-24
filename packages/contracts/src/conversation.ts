@@ -108,16 +108,23 @@ export interface SlashCommandInfo {
   source?: SlashCommandSource;
 }
 
+export interface SideConversationTurn {
+  turnId: string;
+  prompt: string;
+  reasoning: string;
+  answer: string;
+  activeToolName?: string;
+  status: "streaming" | "settled" | "error";
+  error?: string;
+}
+
 export interface SideConversationState {
   id: string;
   sessionId: string;
   model?: string;
-  prompt?: string;
-  streamingText: string;
-  answerText?: string;
-  activeToolName?: string;
+  selected: boolean;
+  turns: SideConversationTurn[];
   status: "open" | "streaming" | "settled" | "error";
-  error?: string;
 }
 
 export interface ActiveUiOverlay {
