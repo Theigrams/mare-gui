@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { CornerDownLeft, SquareSlash } from "lucide-react";
 import type { SlashCommandInfo } from "@mare-gui/contracts";
 
@@ -20,10 +20,14 @@ export function SlashCommandPopover({
   onDismiss,
 }: SlashCommandPopoverProps) {
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const visibleCommands = useMemo(
+    () => commands.filter((cmd) => !cmd.localOnly),
+    [commands],
+  );
 
   useEffect(() => {
     itemRefs.current[selectedIndex]?.scrollIntoView?.({ block: "nearest" });
-  }, [selectedIndex, commands.length]);
+  }, [selectedIndex, visibleCommands.length]);
 
   return (
     <div
@@ -45,13 +49,13 @@ export function SlashCommandPopover({
         </button>
       </div>
 
-      {commands.length === 0 ? (
+      {visibleCommands.length === 0 ? (
         <div className="px-2.5 py-2 text-[12px] text-[var(--cds-text-muted)]">
           No matching commands for <code className="font-mono">/{query}</code>
         </div>
       ) : (
         <div className="flex flex-col gap-0.5">
-          {commands.map((cmd, idx) => {
+          {visibleCommands.map((cmd, idx) => {
             const active = idx === selectedIndex;
             const cleanName = cmd.name.replace(/^\/+/, "");
             return (
@@ -76,11 +80,11 @@ export function SlashCommandPopover({
               >
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline gap-1.5">
-                    <span className="font-mono text-[12.5px] font-medium text-[var(--cds-text-primary)]">
+                    <span className="shrink-0 font-mono text-[12.5px] font-medium text-[var(--cds-text-primary)]">
                       /{cleanName}
                     </span>
                     {cmd.args && (
-                      <span className="truncate font-mono text-[11px] text-[var(--cds-text-muted)]">
+                      <span className="min-w-0 truncate font-mono text-[11px] text-[var(--cds-text-muted)]">
                         {cmd.args}
                       </span>
                     )}
@@ -91,9 +95,16 @@ export function SlashCommandPopover({
                     </span>
                   )}
                 </span>
-                {active && (
-                  <CornerDownLeft className="h-3 w-3 shrink-0 text-[var(--cds-text-muted)]" />
-                )}
+                <span className="flex shrink-0 items-center gap-1.5">
+                  {cmd.source && (
+                    <span className="rounded-[4px] bg-[var(--cds-alpha-1)] px-1.5 py-px font-mono text-[10px] leading-[14px] text-[var(--cds-text-muted)]">
+                      {cmd.source}
+                    </span>
+                  )}
+                  {active && (
+                    <CornerDownLeft className="h-3 w-3 shrink-0 text-[var(--cds-text-muted)]" />
+                  )}
+                </span>
               </button>
             );
           })}

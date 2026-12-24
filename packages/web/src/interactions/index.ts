@@ -4,3 +4,7 @@ export { ApprovalCard } from "./ApprovalCard.js";
 export type { ApprovalCardProps } from "./ApprovalCard.js";
 export { QuestionCard } from "./QuestionCard.js";
 export type { QuestionCardProps, QuestionInteraction } from "./QuestionCard.js";
+export { SideConversationCard } from "./SideConversationCard.js";
+export type { SideConversationCardProps } from "./SideConversationCard.js";
+export { UiOverlayDialog } from "./UiOverlayDialog.js";
+export type { UiOverlayDialogProps } from "./UiOverlayDialog.js";

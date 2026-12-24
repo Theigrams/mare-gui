@@ -9,13 +9,18 @@ import type {
 } from "@mare-gui/contracts";
 import {
   MARE_INSERT_COMPOSER_TEXT_EVENT,
+  MARE_SET_EDITOR_EVENT,
   PERMISSION_MODE_TOAST_DURATION_MS,
   PERMISSION_MODE_TOAST_ID,
+  applySetEditorText,
   buildPermissionModeToastDetail,
   buildTurnCancelOptions,
   mergeInsertedComposerText,
   resolveComposerTurnState,
+  tryRunLeadingSlashCommand,
 } from "./ChatComposer.js";
+import { SlashCommandPopover } from "./SlashCommandPopover.js";
+import { SideConversationCard } from "../interactions/SideConversationCard.js";
 import {
   formatSessionOutputTokens,
   resolveContextMetrics,
@@ -811,5 +816,169 @@ describe("Bypass safety, accessible labels & calm 0-1% context ring", () => {
     );
     expect(readOnlyHtml).toContain("text-[var(--cds-text-secondary)]");
     expect(readOnlyHtml).not.toContain("text-[var(--cds-text-danger");
+  });
+});
+
+describe("Slash command dispatch, ui.set_editor, popover tags & /btw side card", () => {
+  it("dispatches leading /btw via runSlashCommand, falls through for /Users/... when handled:false, and preserves draft on error", async () => {
+    const calls: Array<{ line: string; opts?: unknown }> = [];
+
+    const handledRes = await tryRunLeadingSlashCommand({
+      currentText: "/btw what is prompt caching?",
+      attachments: [],
+      steer: false,
+      canSteer: false,
+      actions: {
+        runSlashCommand: async (line, opts) => {
+          calls.push({ line, opts });
+          return { handled: true };
+        },
+      },
+    });
+    expect(handledRes).toEqual({ kind: "handled", switchedSessionId: undefined });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.line).toBe("/btw what is prompt caching?");
+    expect(calls[0]?.opts).toMatchObject({
+      draftText: "/btw what is prompt caching?",
+      content: "/btw what is prompt caching?",
+      delivery: "prompt",
+    });
+
+    // Non-command POSIX path falls through to sendPrompt when host returns { handled: false }
+    const fallthroughRes = await tryRunLeadingSlashCommand({
+      currentText: "/Users/foo/bar.ts explain this file",
+      attachments: [],
+      steer: false,
+      canSteer: false,
+      actions: {
+        runSlashCommand: async () => ({ handled: false }),
+      },
+    });
+    expect(fallthroughRes).toEqual({ kind: "fallthrough" });
+
+    // Error returned from runSlashCommand returns kind: "error" so composer preserves the user's draft
+    const errorRes = await tryRunLeadingSlashCommand({
+      currentText: "/compact",
+      attachments: [],
+      steer: false,
+      canSteer: false,
+      actions: {
+        runSlashCommand: async () => ({
+          handled: true,
+          error: "Nothing to compact yet",
+        }),
+      },
+    });
+    expect(errorRes).toEqual({
+      kind: "error",
+      error: "Nothing to compact yet",
+    });
+
+    // Thrown exception also preserves the user's draft as kind: "error"
+    const thrownRes = await tryRunLeadingSlashCommand({
+      currentText: "/btw test",
+      attachments: [],
+      steer: false,
+      canSteer: false,
+      actions: {
+        runSlashCommand: async () => {
+          throw new Error("RPC timeout");
+        },
+      },
+    });
+    expect(thrownRes).toEqual({ kind: "error", error: "RPC timeout" });
+
+    // Regular prose without leading slash never calls runSlashCommand
+    let calledForProse = false;
+    const proseRes = await tryRunLeadingSlashCommand({
+      currentText: "Explain /btw to me",
+      attachments: [],
+      steer: false,
+      canSteer: false,
+      actions: {
+        runSlashCommand: async () => {
+          calledForProse = true;
+          return { handled: true };
+        },
+      },
+    });
+    expect(proseRes).toEqual({ kind: "fallthrough" });
+    expect(calledForProse).toBe(false);
+  });
+
+  it("applies ui.set_editor text updates cleanly for replace, prepend, and keepDraft modes", () => {
+    expect(MARE_SET_EDITOR_EVENT).toBe("mare:ui-set-editor");
+    expect(applySetEditorText("old", { text: "new" })).toBe("new");
+    expect(applySetEditorText("existing", { text: "prefix ", prepend: true })).toBe(
+      "prefix existing",
+    );
+    expect(
+      applySetEditorText("my draft", { text: "ignored", keepDraft: true }),
+    ).toBe("my draft");
+    expect(
+      applySetEditorText("   ", { text: "prefill", keepDraft: true }),
+    ).toBe("prefill");
+  });
+
+  it("filters localOnly commands and renders subtle source tags in SlashCommandPopover", () => {
+    const html = renderToStaticMarkup(
+      createElement(SlashCommandPopover, {
+        query: "",
+        commands: [
+          {
+            name: "btw",
+            description: "Ask a side question",
+            args: "[question]",
+            source: "built-in",
+          },
+          {
+            name: "skill:zot",
+            description: "Search Zotero library",
+            source: "skill",
+          },
+          {
+            name: "tui-only-cmd",
+            description: "Should be filtered out",
+            localOnly: true,
+            source: "built-in",
+          },
+        ],
+        selectedIndex: 0,
+        onSelect: () => {},
+        onHoverIndex: () => {},
+        onDismiss: () => {},
+      }),
+    );
+
+    expect(html).toContain("/btw");
+    expect(html).toContain("/skill:zot");
+    expect(html).toContain("built-in");
+    expect(html).toContain("skill");
+    expect(html).not.toContain("tui-only-cmd");
+  });
+
+  it("renders SideConversationCard with /btw header, prompt, streaming answer, tool pill, and Close Esc button", () => {
+    const html = renderToStaticMarkup(
+      createElement(SideConversationCard, {
+        sideConversation: {
+          id: "side-1",
+          sessionId: "sess-1",
+          model: "gpt-6.3-astra",
+          prompt: "What does store=false do?",
+          streamingText: "It avoids server-side storage while keeping prefix cache.",
+          activeToolName: "read_file",
+          status: "streaming",
+        },
+        onClose: () => {},
+      }),
+    );
+
+    expect(html).toContain("Side question");
+    expect(html).toContain("/btw");
+    expect(html).toContain("gpt-6.3-astra");
+    expect(html).toContain("read_file");
+    expect(html).toContain("What does store=false do?");
+    expect(html).toContain("Close");
+    expect(html).toContain("Esc");
   });
 });

@@ -166,12 +166,109 @@ function isEditableOrInteractiveOverlay(el: Element | null): boolean {
 }
 
 export const MARE_INSERT_COMPOSER_TEXT_EVENT = "mare:insert-composer-text";
+export const MARE_SET_EDITOR_EVENT = "mare:ui-set-editor";
 export const PERMISSION_MODE_TOAST_ID = "permission-mode";
 export const PERMISSION_MODE_TOAST_DURATION_MS = 1600;
 
 export interface InsertComposerTextDetail {
   text: string;
   focus?: boolean;
+}
+
+export interface SetEditorEventDetail {
+  sessionId?: string;
+  text: string;
+  keepDraft?: boolean;
+  prepend?: boolean;
+}
+
+/**
+ * Computes the updated composer draft text for a `ui.set_editor` event.
+ */
+export function applySetEditorText(
+  currentText: string,
+  detail: Pick<SetEditorEventDetail, "text" | "keepDraft" | "prepend">,
+): string {
+  if (detail.prepend) {
+    return currentText.length > 0 ? `${detail.text}${currentText}` : detail.text;
+  }
+  if (detail.keepDraft && currentText.trim().length > 0) {
+    return currentText;
+  }
+  return detail.text;
+}
+
+export interface LeadingSlashDispatchParams {
+  currentText: string;
+  attachments: AttachmentItem[];
+  steer: boolean;
+  canSteer: boolean;
+  actions: Pick<ComposerActions, "runSlashCommand">;
+}
+
+export type LeadingSlashDispatchResult =
+  | { kind: "fallthrough" }
+  | { kind: "handled"; switchedSessionId?: string }
+  | { kind: "error"; error: string };
+
+/**
+ * Attempts to dispatch a leading `/` composer submission via `actions.runSlashCommand`.
+ * Returns `fallthrough` for non-slash text or when the host reports `{ handled: false }`
+ * (e.g. pasted POSIX file paths like `/Users/alice/file.ts`), `error` when the command
+ * fails (preserving the user's draft), or `handled` on success.
+ */
+export async function tryRunLeadingSlashCommand({
+  currentText,
+  attachments,
+  steer,
+  canSteer,
+  actions,
+}: LeadingSlashDispatchParams): Promise<LeadingSlashDispatchResult> {
+  const trimmed = currentText.trim();
+  if (
+    !trimmed.startsWith("/") ||
+    typeof actions.runSlashCommand !== "function"
+  ) {
+    return { kind: "fallthrough" };
+  }
+
+  const payload = buildPromptPayload(currentText, attachments);
+  const images = attachments
+    .filter((a) => a.kind === "image" && a.dataBase64)
+    .map((a) => ({
+      mime: a.mime,
+      data: a.dataBase64,
+      name: a.name,
+      ...(a.path ? { path: a.path } : {}),
+    }));
+  const delivery = steer && canSteer ? "steer" : "prompt";
+
+  try {
+    const result = await actions.runSlashCommand(trimmed, {
+      draftText: currentText,
+      content: payload,
+      images: images.length > 0 ? images : undefined,
+      delivery,
+    });
+    if (result && typeof result === "object" && "handled" in result) {
+      if (!result.handled) {
+        return { kind: "fallthrough" };
+      }
+      if (result.error) {
+        return { kind: "error", error: result.error };
+      }
+      return {
+        kind: "handled",
+        switchedSessionId: result.switchedSessionId,
+      };
+    }
+    return { kind: "handled" };
+  } catch (err) {
+    return {
+      kind: "error",
+      error: err instanceof Error ? err.message : `Failed to run ${trimmed}`,
+    };
+  }
 }
 
 /**
@@ -538,6 +635,30 @@ export function ChatComposer({
       );
   }, [focusEditorSoon]);
 
+  // Listen for `mare:ui-set-editor` events (from Mare `ui.set_editor` notifications, e.g. `/btw`, `/undo`, `/rewind`).
+  useEffect(() => {
+    const onSetEditor = (event: Event) => {
+      const detail = (event as CustomEvent<SetEditorEventDetail | null>).detail;
+      if (!detail || typeof detail.text !== "string") return;
+      if (
+        detail.sessionId &&
+        activeSessionIdRef.current &&
+        detail.sessionId !== activeSessionIdRef.current
+      ) {
+        return;
+      }
+      const current = editorRef.current?.getText() ?? "";
+      const nextText = applySetEditorText(current, detail);
+      pendingRequestIdRef.current = undefined;
+      historyStateRef.current = { index: -1, liveDraft: "" };
+      setDraftText(nextText);
+      editorRef.current?.setText(nextText);
+      focusEditorSoon();
+    };
+    window.addEventListener(MARE_SET_EDITOR_EVENT, onSetEditor);
+    return () => window.removeEventListener(MARE_SET_EDITOR_EVENT, onSetEditor);
+  }, [focusEditorSoon]);
+
   const handleInsertSlashText = useCallback((snippet: string) => {
     pendingRequestIdRef.current = undefined;
     historyStateRef.current = { index: -1, liveDraft: "" };
@@ -610,7 +731,10 @@ export function ChatComposer({
     [userPromptHistory, draftText],
   );
 
-  const slashCommands = conversation?.slashCommands ?? [];
+  const slashCommands = useMemo(
+    () => (conversation?.slashCommands ?? []).filter((cmd) => !cmd.localOnly),
+    [conversation?.slashCommands],
+  );
 
   // Broadcast popover-open state so floating conversation controls (e.g. scroll-to-bottom)
   // can cleanly yield z-index / visibility when any composer popover is open.
@@ -670,7 +794,10 @@ export function ChatComposer({
         setDraftText("");
         editorRef.current?.clear();
         try {
-          await actions.runSlashCommand(line);
+          const res = await actions.runSlashCommand(line);
+          if (res && typeof res === "object" && "error" in res && res.error) {
+            setErrorMessage(res.error);
+          }
         } catch (err) {
           setErrorMessage(
             err instanceof Error ? err.message : `Failed to run ${line}`,
@@ -993,6 +1120,44 @@ export function ChatComposer({
       ) {
         setErrorMessage(TOTAL_ATTACHMENT_LIMIT_ERROR);
         return;
+      }
+
+      // Route leading `/` submissions through Mare `commands.run` first so `/btw`,
+      // `/compact`, `/clear`, `/name`, `/zot`, `/help`, etc. execute natively while
+      // non-command paths (e.g. `/Users/alice/file.ts`) fall through to `sendPrompt`.
+      if (trimmed.startsWith("/") && typeof actions.runSlashCommand === "function") {
+        setErrorMessage(null);
+        setIsSubmitting(true);
+        const slashOutcome = await tryRunLeadingSlashCommand({
+          currentText,
+          attachments,
+          steer: Boolean(opts.steer),
+          canSteer,
+          actions,
+        });
+
+        if (slashOutcome.kind === "handled") {
+          pendingRequestIdRef.current = undefined;
+          historyStateRef.current = { index: -1, liveDraft: "" };
+          clearSessionDraft(targetSessionId);
+          if (activeSessionIdRef.current === targetSessionId) {
+            setDraftText("");
+            setAttachments([]);
+            editorRef.current?.clear();
+          }
+          setIsSubmitting(false);
+          return;
+        }
+
+        if (slashOutcome.kind === "error") {
+          // Keep user's draft and attachments intact on command error.
+          if (activeSessionIdRef.current === targetSessionId) {
+            setErrorMessage(slashOutcome.error);
+          }
+          setIsSubmitting(false);
+          return;
+        }
+        // slashOutcome.kind === "fallthrough" -> continue to normal sendPrompt/steer
       }
 
       const payload = buildPromptPayload(currentText, attachments);

@@ -36,6 +36,7 @@ export function ComposerPlusMenu({
   const [open, setOpen] = useState(false);
   const [showCommands, setShowCommands] = useState(false);
   const [compacting, setCompacting] = useState(false);
+  const visibleSlashCommands = slashCommands.filter((cmd) => !cmd.localOnly);
 
   const handleOpenChange = (next: boolean) => {
     setOpen(next);
@@ -56,7 +57,7 @@ export function ComposerPlusMenu({
   };
 
   const handleSlashMenuClick = () => {
-    if (slashCommands.length > 0) {
+    if (visibleSlashCommands.length > 0) {
       setShowCommands(true);
       return;
     }
@@ -71,7 +72,10 @@ export function ComposerPlusMenu({
 
     if (cmd.autoExecute && !cmd.args && actions.runSlashCommand) {
       try {
-        await actions.runSlashCommand(line);
+        const res = await actions.runSlashCommand(line);
+        if (res && typeof res === "object" && "error" in res && res.error) {
+          onNotify?.(res.error);
+        }
       } catch (err) {
         onNotify?.(
           err instanceof Error ? err.message : `Failed to run ${line}`,
@@ -130,7 +134,7 @@ export function ComposerPlusMenu({
                   <span>Slash commands</span>
                 </button>
                 <div className="max-h-60 overflow-y-auto">
-                  {slashCommands.map((cmd) => {
+                  {visibleSlashCommands.map((cmd) => {
                     const cleanName = cmd.name.replace(/^\/+/, "");
                     return (
                       <button
@@ -139,13 +143,20 @@ export function ComposerPlusMenu({
                         onClick={() => void handleSelectSlashCommand(cmd)}
                         className="flex w-full cursor-pointer flex-col rounded-[8px] bg-transparent px-2.5 py-1.5 text-left outline-none transition-colors hover:bg-[var(--cds-alpha-1)]"
                       >
-                        <span className="flex items-baseline gap-1.5">
-                          <span className="font-mono text-[12.5px] font-normal text-[var(--cds-text-primary)]">
-                            /{cleanName}
+                        <span className="flex items-center justify-between gap-1.5">
+                          <span className="flex min-w-0 items-baseline gap-1.5">
+                            <span className="shrink-0 font-mono text-[12.5px] font-normal text-[var(--cds-text-primary)]">
+                              /{cleanName}
+                            </span>
+                            {cmd.args && (
+                              <span className="min-w-0 truncate font-mono text-[11px] text-[var(--cds-text-muted)]">
+                                {cmd.args}
+                              </span>
+                            )}
                           </span>
-                          {cmd.args && (
-                            <span className="truncate font-mono text-[11px] text-[var(--cds-text-muted)]">
-                              {cmd.args}
+                          {cmd.source && (
+                            <span className="shrink-0 rounded-[4px] bg-[var(--cds-alpha-1)] px-1 py-px font-mono text-[9.5px] leading-[13px] text-[var(--cds-text-muted)]">
+                              {cmd.source}
                             </span>
                           )}
                         </span>

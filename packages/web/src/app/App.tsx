@@ -24,7 +24,11 @@ import {
   ConversationPane,
   resolveForkBeforeItemId,
 } from "../conversation/index.js";
-import { InteractionDock } from "../interactions/index.js";
+import {
+  InteractionDock,
+  SideConversationCard,
+  UiOverlayDialog,
+} from "../interactions/index.js";
 import { AppShell } from "../layout/index.js";
 import {
   SettingsDialog,
@@ -311,6 +315,76 @@ const InteractionSlot = memo(function InteractionSlot({
       interactions={slice.pendingInteractions}
       connectionGeneration={slice.connectionGeneration}
       onResolve={handleResolve}
+    />
+  );
+});
+
+const SideConversationSlot = memo(function SideConversationSlot({
+  controller,
+  onOpenFile,
+}: {
+  controller: MareAppController;
+  onOpenFile: (filePath: string, line?: number) => void;
+}) {
+  const slice = useMareSelector(
+    controller,
+    (s) => ({
+      sideConversation: s.conversation?.sideConversation ?? null,
+      cwd: s.conversation?.cwd ?? null,
+    }),
+    shallowEqual,
+  );
+  const handleClose = useCallback(() => {
+    void controller.composer.closeSideConversation?.();
+  }, [controller]);
+  const handleOpenExternal = useCallback(
+    (url: string) => void controller.desktop.openExternal(url),
+    [controller],
+  );
+  if (!slice.sideConversation) return null;
+  return (
+    <SideConversationCard
+      sideConversation={slice.sideConversation}
+      workspaceRoot={slice.cwd}
+      onClose={handleClose}
+      onOpenFile={onOpenFile}
+      onOpenExternal={handleOpenExternal}
+    />
+  );
+});
+
+const UiOverlaySlot = memo(function UiOverlaySlot({
+  controller,
+  onOpenFile,
+}: {
+  controller: MareAppController;
+  onOpenFile: (filePath: string, line?: number) => void;
+}) {
+  const slice = useMareSelector(
+    controller,
+    (s) => ({
+      overlay: s.conversation?.activeUiOverlay ?? null,
+      cwd: s.conversation?.cwd ?? null,
+    }),
+    shallowEqual,
+  );
+  const handleClose = useCallback(
+    (id?: string) => {
+      void controller.composer.closeUiOverlay?.(id);
+    },
+    [controller],
+  );
+  const handleOpenExternal = useCallback(
+    (url: string) => void controller.desktop.openExternal(url),
+    [controller],
+  );
+  return (
+    <UiOverlayDialog
+      overlay={slice.overlay}
+      workspaceRoot={slice.cwd}
+      onClose={handleClose}
+      onOpenFile={onOpenFile}
+      onOpenExternal={handleOpenExternal}
     />
   );
 });
@@ -931,6 +1005,10 @@ function MareWorkspaceView() {
         composer={
           <>
             <InteractionSlot controller={controller} />
+            <SideConversationSlot
+              controller={controller}
+              onOpenFile={handleOpenFile}
+            />
             <ComposerSlot
               controller={controller}
               onAddWorkspace={handleAddWorkspaceVoid}
@@ -971,6 +1049,8 @@ function MareWorkspaceView() {
         onOpenSettings={handleOpenSettings}
         onAddWorkspace={handleAddWorkspaceVoid}
       />
+
+      <UiOverlaySlot controller={controller} onOpenFile={handleOpenFile} />
     </>
   );
 }
