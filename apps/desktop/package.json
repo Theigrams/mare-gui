@@ -1,7 +1,7 @@
 {
   "name": "@mare-gui/desktop",
   "productName": "Mare",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -14,10 +14,10 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@mare-gui/changes": "0.1.0",
-    "@mare-gui/contracts": "0.1.0",
-    "@mare-gui/host": "0.1.0",
-    "@mare-gui/protocol": "0.1.0",
+    "@mare-gui/changes": "0.2.0",
+    "@mare-gui/contracts": "0.2.0",
+    "@mare-gui/host": "0.2.0",
+    "@mare-gui/protocol": "0.2.0",
     "ws": "8.23.0"
   },
   "devDependencies": {
