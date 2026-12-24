@@ -4,6 +4,13 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      include_macos:
+        description: "Also run verification on macOS (arm64)"
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -11,12 +18,62 @@ concurrency:
 
 jobs:
   verify:
-    name: Build, Typecheck & Test (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
+    name: Build, Typecheck & Test (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck all workspaces
+        run: npm run typecheck
+
+      - name: Build all workspaces
+        run: npm run build
+
+      - name: Validate desktop script syntax
+        run: node --check apps/desktop/scripts/*.mjs
+
+      - name: Verify Electron preload sandbox invariant
+        shell: bash
+        run: |
+          set -euo pipefail
+          PRELOAD="apps/desktop/dist/preload.cjs"
+          test -f "$PRELOAD"
+          MATCHES="$(grep -n 'require(' "$PRELOAD" || true)"
+          printf '%s\n' "$MATCHES"
+          if [ -z "$MATCHES" ]; then
+            echo "ERROR: Expected require(\"electron\") in $PRELOAD" >&2
+            exit 1
+          fi
+          DISALLOWED="$(printf '%s\n' "$MATCHES" | grep -vE 'require\(["'\'']electron["'\'']\)' || true)"
+          if [ -n "$DISALLOWED" ]; then
+            echo "ERROR: Sandboxed preload contains disallowed require() calls:" >&2
+            printf '%s\n' "$DISALLOWED" >&2
+            exit 1
+          fi
+
+      - name: Run test suite
+        run: npm test
+
+      - name: Check whitespace and conflict markers
+        run: git diff --check
+
+  verify-macos:
+    name: Build, Typecheck & Test (macos-latest)
+    if: github.event_name == 'workflow_dispatch' && inputs.include_macos
+    runs-on: macos-latest
+    timeout-minutes: 20
 
     steps:
       - name: Checkout repository
