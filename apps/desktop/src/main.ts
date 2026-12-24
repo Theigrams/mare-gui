@@ -24,7 +24,13 @@ import {
   isAllowedRendererOrigin,
 } from "./ipc.js";
 import { MainRpcBridge } from "./main-rpc-bridge.js";
-import { MareHostManager, resolveLaunchCwd } from "@mare-gui/host";
+import {
+  EMPTY_CUSTOM_CSS_FALLBACK,
+  MareHostManager,
+  resolveLaunchCwd,
+  resolveSafeUserAssetPath,
+  resolveUserGuiConfigDir,
+} from "@mare-gui/host";
 import { installAppMenu } from "./menu.js";
 
 export { ELECTRON_PROTOCOL_SCHEME };
@@ -251,6 +257,57 @@ async function installStaticProtocolHandler(webDistDir: string): Promise<void> {
       decodedPath = decodeURIComponent(parsed.pathname);
     } catch {
       return new Response("Bad Request", { status: 400 });
+    }
+
+    // Intercept runtime user custom CSS & font assets before webDistDir lookup.
+    if (
+      decodedPath === "/user-assets" ||
+      decodedPath.startsWith("/user-assets/")
+    ) {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return new Response("Method Not Allowed", { status: 405 });
+      }
+      const subPath = decodedPath.startsWith("/user-assets/")
+        ? decodedPath.slice("/user-assets/".length)
+        : "";
+      const resolved = resolveSafeUserAssetPath(
+        resolveUserGuiConfigDir(),
+        subPath,
+      );
+      if (!resolved.ok) {
+        if (resolved.status === 404 && subPath === "custom.css") {
+          return new Response(
+            request.method === "HEAD" ? null : EMPTY_CUSTOM_CSS_FALLBACK,
+            {
+              status: 200,
+              headers: {
+                "Content-Type": "text/css; charset=utf-8",
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+              },
+            },
+          );
+        }
+        return new Response(
+          resolved.status === 403 ? "Forbidden" : "Not Found",
+          { status: resolved.status },
+        );
+      }
+
+      try {
+        const body =
+          request.method === "HEAD" ? null : await readFile(resolved.filePath);
+        return new Response(body, {
+          status: 200,
+          headers: {
+            "Content-Type": resolved.contentType,
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+          },
+        });
+      } catch {
+        return new Response("Not Found", { status: 404 });
+      }
     }
 
     const relative = decodedPath.replace(/^\/+/, "");

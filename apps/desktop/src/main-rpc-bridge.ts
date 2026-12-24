@@ -12,6 +12,7 @@ import type {
   JsonRpcMessage,
   ResolvedTheme,
   ThemePreference,
+  UserStyleStatus,
   WorkspaceChangesSnapshot,
   WorkspaceFsEntry,
   WorkspaceFsReadResult,
@@ -44,6 +45,8 @@ import {
 import {
   WorkspacePtyManager,
   WorkspaceTerminalRunner,
+  ensureUserGuiStyleDir,
+  getUserStyleStatus,
   listWorkspaceDir,
   readWorkspaceFile,
   searchWorkspaceFiles,
@@ -707,6 +710,20 @@ export class MainRpcBridge {
     registerInvoke(MARE_IPC.openMareConfig, async () => {
       await this.openMareConfigFile();
     });
+
+    registerInvoke(
+      MARE_IPC.userStylesStatus,
+      async (): Promise<UserStyleStatus> => getUserStyleStatus(),
+    );
+
+    registerInvoke(
+      MARE_IPC.userStylesOpenFolder,
+      async (): Promise<UserStyleStatus> => {
+        const status = await ensureUserGuiStyleDir();
+        await shell.openPath(status.configDir);
+        return getUserStyleStatus();
+      },
+    );
 
     // --- Workspace Terminal runner ---
     registerInvoke(

@@ -561,4 +561,135 @@ describe("startWebGateway integration", () => {
       ),
     ]);
   });
+
+  it("serves runtime /user-assets/* with strict allowlist/containment and exposes /api/user-styles endpoints", async () => {
+    const tempDir = await mkdtemp(path.join(tmpdir(), "mare-gw-user-styles-"));
+    cleanups.push(() => rm(tempDir, { recursive: true, force: true }));
+
+    const staticDir = path.join(tempDir, "dist");
+    const guiDir = path.join(tempDir, "gui-config");
+    const outsideFont = path.join(tempDir, "outside.woff2");
+    const tokenFile = path.join(tempDir, "host-token");
+    await import("node:fs/promises").then((fs) => fs.mkdir(staticDir, { recursive: true }));
+    await writeFile(path.join(staticDir, "index.html"), "<html>ok</html>", "utf8");
+    await writeFile(outsideFont, "outside-font", "utf8");
+    await writeFile(tokenFile, "user-styles-token\n", "utf8");
+
+    const gateway = await startWebGateway({
+      host: "127.0.0.1",
+      port: 0,
+      staticDir,
+      mareWsUrl: "ws://127.0.0.1:1/rpc",
+      tokenFilePath: tokenFile,
+      userStyleEnv: {
+        MARE_GUI_CONFIG_DIR: guiDir,
+        MARE_GUI_NO_OS_OPEN: "1",
+      },
+      log: () => {},
+    });
+    cleanups.push(() => gateway.close());
+
+    // 1. Absent custom.css returns 200 empty CSS with Cache-Control: no-store (zero 404 console noise)
+    const absentCss = await fetch(`${gateway.url}/user-assets/custom.css`);
+    expect(absentCss.status).toBe(200);
+    expect(absentCss.headers.get("content-type")).toBe("text/css; charset=utf-8");
+    expect(absentCss.headers.get("cache-control")).toBe("no-store");
+    expect(await absentCss.text()).toContain("no custom.css");
+
+    // 2. GET /api/user-styles/status reports absent config before creation
+    const statusBefore = await fetch(`${gateway.url}/api/user-styles/status`, {
+      headers: { Origin: gateway.url, "Sec-Fetch-Site": "same-origin" },
+    });
+    expect(statusBefore.status).toBe(200);
+    expect(await statusBefore.json()).toEqual({
+      configDir: guiDir,
+      customCssPath: path.join(guiDir, "custom.css"),
+      fontsDir: path.join(guiDir, "fonts"),
+      hasCustomCss: false,
+      fontFiles: [],
+    });
+
+    // 3. Cross-origin POST /api/user-styles/open-folder is rejected with 403
+    const crossOriginOpen = await fetch(
+      `${gateway.url}/api/user-styles/open-folder`,
+      {
+        method: "POST",
+        headers: { Origin: "http://evil.example" },
+      },
+    );
+    expect(crossOriginOpen.status).toBe(403);
+
+    // 4. Same-origin POST /api/user-styles/open-folder initializes starter custom.css & fonts/
+    const openRes = await fetch(`${gateway.url}/api/user-styles/open-folder`, {
+      method: "POST",
+      headers: { Origin: gateway.url, "Sec-Fetch-Site": "same-origin" },
+    });
+    expect(openRes.status).toBe(200);
+    const openJson = (await openRes.json()) as {
+      hasCustomCss: boolean;
+      fontFiles: string[];
+    };
+    expect(openJson.hasCustomCss).toBe(true);
+    expect(openJson.fontFiles).toEqual([]);
+
+    // 5. Write real custom.css + .woff2 font + disallowed .txt + escaping symlink
+    const customCssBody = `:root { --cds-font-sans: "Runtime Sans", sans-serif; }\n`;
+    const fontBytes = Buffer.from("wOF2-mock-font-payload");
+    await writeFile(path.join(guiDir, "custom.css"), customCssBody, "utf8");
+    await writeFile(path.join(guiDir, "fonts", "RuntimeSans.woff2"), fontBytes);
+    await writeFile(path.join(guiDir, "notes.txt"), "disallowed", "utf8");
+    await symlink(outsideFont, path.join(guiDir, "fonts", "escape.woff2"));
+
+    const presentCss = await fetch(`${gateway.url}/user-assets/custom.css`);
+    expect(presentCss.status).toBe(200);
+    expect(presentCss.headers.get("content-type")).toBe("text/css; charset=utf-8");
+    expect(presentCss.headers.get("cache-control")).toBe("no-store");
+    expect(await presentCss.text()).toBe(customCssBody);
+
+    const fontRes = await fetch(
+      `${gateway.url}/user-assets/fonts/RuntimeSans.woff2`,
+    );
+    expect(fontRes.status).toBe(200);
+    expect(fontRes.headers.get("content-type")).toBe("font/woff2");
+    expect(fontRes.headers.get("cache-control")).toBe("no-store");
+    expect(Buffer.from(await fontRes.arrayBuffer()).equals(fontBytes)).toBe(true);
+
+    // 6. Status now reflects custom.css + RuntimeSans.woff2 (excluding escaping symlink)
+    const statusAfter = await fetch(`${gateway.url}/api/user-styles/status`, {
+      headers: { Origin: gateway.url, "Sec-Fetch-Site": "same-origin" },
+    });
+    expect(statusAfter.status).toBe(200);
+    const statusAfterJson = (await statusAfter.json()) as {
+      hasCustomCss: boolean;
+      fontFiles: string[];
+    };
+    expect(statusAfterJson.hasCustomCss).toBe(true);
+    expect(statusAfterJson.fontFiles).toEqual(["RuntimeSans.woff2"]);
+
+    // 7. Missing allowlisted font -> 404; traversal, disallowed ext, symlink escape -> 403
+    const missingFont = await fetch(
+      `${gateway.url}/user-assets/fonts/DoesNotExist.woff2`,
+    );
+    expect(missingFont.status).toBe(404);
+
+    const disallowedExt = await fetch(`${gateway.url}/user-assets/notes.txt`);
+    expect(disallowedExt.status).toBe(403);
+
+    const symlinkEscape = await fetch(
+      `${gateway.url}/user-assets/fonts/escape.woff2`,
+    );
+    expect(symlinkEscape.status).toBe(403);
+
+    const encodedTraversal = await rawHttpRequest(
+      gateway.port,
+      [
+        "GET /user-assets/%2e%2e/outside.woff2 HTTP/1.1",
+        `Host: 127.0.0.1:${gateway.port}`,
+        "Connection: close",
+        "",
+        "",
+      ].join("\r\n"),
+    );
+    expect(encodedTraversal.startsWith("HTTP/1.1 403")).toBe(true);
+  });
 });

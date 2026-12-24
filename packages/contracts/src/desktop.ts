@@ -155,6 +155,14 @@ export interface DesktopHostStatus {
   mareBin?: string;
 }
 
+export interface UserStyleStatus {
+  configDir: string;
+  customCssPath: string;
+  fontsDir: string;
+  hasCustomCss: boolean;
+  fontFiles: string[];
+}
+
 export interface DesktopBridge {
   platform: DesktopPlatform;
   isElectron: boolean;
@@ -168,6 +176,10 @@ export interface DesktopBridge {
   ): Promise<void>;
   /** Opens Mare's user configuration file (`~/.config/mare/init.lua`) in the host editor/OS opener. */
   openMareConfig?(): Promise<void>;
+  /** Queries the runtime user custom CSS and local fonts directory status. */
+  getUserStyleStatus?(): Promise<UserStyleStatus>;
+  /** Ensures the runtime user styles folder and starter template exist, reveals the folder in the OS file manager, and returns updated status. */
+  openUserStyleFolder?(): Promise<UserStyleStatus>;
   /**
    * Resolves a local filesystem path for a user-selected/dropped `File` via
    * Electron's `webUtils.getPathForFile(file)`. Returns `null` in Web mode.

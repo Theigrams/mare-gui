@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
@@ -13,13 +14,18 @@ import type { ChangeSection } from "@mare-gui/contracts";
 import WebSocket, { WebSocketServer } from "ws";
 import {
   CorrelatedWorkspaceAuthorizer,
+  EMPTY_CUSTOM_CSS_FALLBACK,
   MareHostManager,
   WorkspacePtyManager,
   WorkspaceTerminalRunner,
+  ensureUserGuiStyleDir,
+  getUserStyleStatus,
   listWorkspaceDir,
   readHostToken,
   readWorkspaceFile,
   resolveLaunchCwd,
+  resolveSafeUserAssetPath,
+  resolveUserGuiConfigDir,
   safelyDisposeSocket,
   searchWorkspaceFiles,
   statWorkspaceFile,
@@ -70,6 +76,8 @@ export interface WebGatewayOptions {
   extraAllowedOrigins?: string[];
   /** Optional explicit gateway session token (defaults to a random 256-bit hex token). */
   gatewaySessionToken?: string;
+  /** Optional environment overrides for resolving runtime user styles (`MARE_GUI_CONFIG_DIR`, `MARE_HOME`, `XDG_CONFIG_HOME`, `MARE_GUI_NO_OS_OPEN`). */
+  userStyleEnv?: NodeJS.ProcessEnv;
   /** Optional sanitized logger (never receives tokens). */
   log?: (level: "info" | "warn" | "error", message: string) => void;
 }
@@ -380,6 +388,38 @@ export async function startWebGateway(
 
   const gatewaySessionToken =
     options.gatewaySessionToken?.trim() || randomBytes(32).toString("hex");
+  const getUserStyleEnv = (): NodeJS.ProcessEnv =>
+    options.userStyleEnv ? { ...process.env, ...options.userStyleEnv } : process.env;
+
+  const openFolderInOsBestEffort = (dirPath: string, env: NodeJS.ProcessEnv): void => {
+    if (env.MARE_GUI_NO_OS_OPEN === "1") return;
+    let cmd: string;
+    let args: string[];
+    if (process.platform === "darwin") {
+      cmd = "open";
+      args = [dirPath];
+    } else if (process.platform === "win32") {
+      cmd = "explorer.exe";
+      args = [dirPath];
+    } else {
+      if (!env.DISPLAY && !env.WAYLAND_DISPLAY) return;
+      cmd = "xdg-open";
+      args = [dirPath];
+    }
+    try {
+      const child = spawn(cmd, args, {
+        detached: true,
+        stdio: "ignore",
+        windowsHide: true,
+      });
+      child.on("error", () => {
+        // Best-effort OS opener; ignore failures in headless environments.
+      });
+      child.unref();
+    } catch {
+      // Ignore spawn errors in restricted/headless environments.
+    }
+  };
 
   const requireGatewaySessionAuth = (
     req: IncomingMessage,
@@ -876,8 +916,93 @@ export async function startWebGateway(
       return;
     }
 
+    if (req.method === "GET" && pathname === "/api/user-styles/status") {
+      const status = await getUserStyleStatus(getUserStyleEnv());
+      sendJson(res, 200, status);
+      return;
+    }
+
+    if (req.method === "POST" && pathname === "/api/user-styles/open-folder") {
+      const env = getUserStyleEnv();
+      const status = await ensureUserGuiStyleDir(env);
+      openFolderInOsBestEffort(status.configDir, env);
+      sendJson(res, 200, status);
+      return;
+    }
+
     if (pathname.startsWith("/api/")) {
       sendJson(res, 404, { error: "Unknown API endpoint" });
+      return;
+    }
+
+    // Runtime user custom CSS & local fonts (/user-assets/*).
+    // Inspect the raw request path before WHATWG URL dot-segment collapsing so
+    // `/user-assets/%2e%2e/...` and `/user-assets/../...` always return 403.
+    const rawRequestPath = (req.url ?? "/").split(/[?#]/, 1)[0] ?? "/";
+    if (
+      pathname === "/user-assets" ||
+      pathname.startsWith("/user-assets/") ||
+      rawRequestPath === "/user-assets" ||
+      rawRequestPath.startsWith("/user-assets/")
+    ) {
+      if (req.method !== "GET" && req.method !== "HEAD") {
+        sendJson(res, 405, { error: "Method Not Allowed" });
+        return;
+      }
+      const rawSubPath = rawRequestPath.startsWith("/user-assets/")
+        ? rawRequestPath.slice("/user-assets/".length)
+        : "";
+      let decodedSubPath: string;
+      try {
+        decodedSubPath = decodeURIComponent(rawSubPath);
+      } catch {
+        sendJson(res, 400, { error: "Malformed asset path" });
+        return;
+      }
+      const resolved = resolveSafeUserAssetPath(
+        resolveUserGuiConfigDir(getUserStyleEnv()),
+        decodedSubPath,
+      );
+      if (!resolved.ok) {
+        if (resolved.status === 404 && decodedSubPath === "custom.css") {
+          const buf = Buffer.from(EMPTY_CUSTOM_CSS_FALLBACK, "utf8");
+          res.writeHead(200, {
+            "Content-Type": "text/css; charset=utf-8",
+            "Content-Length": buf.byteLength,
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "no-referrer",
+          });
+          if (req.method === "HEAD") {
+            res.end();
+          } else {
+            res.end(buf);
+          }
+          return;
+        }
+        sendJson(res, resolved.status, {
+          error: resolved.status === 403 ? "Forbidden path" : "Not Found",
+        });
+        return;
+      }
+
+      try {
+        const content = await readFile(resolved.filePath);
+        res.writeHead(200, {
+          "Content-Type": resolved.contentType,
+          "Content-Length": content.byteLength,
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "no-referrer",
+        });
+        if (req.method === "HEAD") {
+          res.end();
+        } else {
+          res.end(content);
+        }
+      } catch {
+        sendJson(res, 404, { error: "Not Found" });
+      }
       return;
     }
 

@@ -15,6 +15,7 @@ import type {
   TerminalPtySessionInfo,
   ThemePreference,
   Unsubscribe,
+  UserStyleStatus,
   WorkspaceChangesSnapshot,
   WorkspaceFsEntry,
   WorkspaceFsReadResult,
@@ -318,6 +319,18 @@ const bridge: ElectronDesktopBridge = {
 
   openMareConfig(): Promise<void> {
     return ipcRenderer.invoke(MARE_IPC.openMareConfig) as Promise<void>;
+  },
+
+  getUserStyleStatus(): Promise<UserStyleStatus> {
+    return ipcRenderer.invoke(
+      MARE_IPC.userStylesStatus,
+    ) as Promise<UserStyleStatus>;
+  },
+
+  openUserStyleFolder(): Promise<UserStyleStatus> {
+    return ipcRenderer.invoke(
+      MARE_IPC.userStylesOpenFolder,
+    ) as Promise<UserStyleStatus>;
   },
 
   rpcInvoke(message: JsonRpcMessage): Promise<void> {

@@ -50,6 +50,8 @@ export const MARE_IPC = {
   openExternal: "mare:shell:open-external",
   openInEditor: "mare:shell:open-in-editor",
   openMareConfig: "mare:shell:open-mare-config",
+  userStylesStatus: "mare:user-styles:status",
+  userStylesOpenFolder: "mare:user-styles:open-folder",
 
   // Workspace Terminal runner & interactive PTY
   terminalRun: "mare:terminal:run",
