@@ -1,4 +1,9 @@
-import type { TimelineItem, ToolTimelineItem } from "@mare-gui/contracts";
+import type {
+  SlashCommandInfo,
+  TimelineItem,
+  ToolTimelineItem,
+  UserTimelineItem,
+} from "@mare-gui/contracts";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -15,6 +20,7 @@ import {
   formatTurnProcessSummary,
   getMergedFileOpVerb,
   groupStatusItems,
+  parseLeadingSlashCommand,
   type ThreadRowNavInput,
 } from "./conversationUtils.js";
 import { buildDiffFromTexts, parseUnifiedPatch } from "./diffUtils.js";
@@ -31,6 +37,7 @@ import {
   normalizeDiffDisplayPath,
 } from "./InlineDiffCard.js";
 import { isRunnableShellLanguage, MarkdownView } from "./MarkdownView.js";
+import { UserMessage } from "./UserMessage.js";
 import {
   computeCacheHitRate,
   formatCacheHitRate,
@@ -1639,5 +1646,150 @@ describe("TurnStatus shell tail & meta + ThreadView loading/interrupted/retry UX
     expect(html).toContain('data-cds="Table"');
     expect(html).toContain("<table>");
     expect(html).toContain("请求超时时间（毫秒）");
+  });
+});
+
+describe("parseLeadingSlashCommand & UserMessage slash command pill", () => {
+  const sampleCommands: Array<SlashCommandInfo & { source?: string }> = [
+    {
+      name: "skill:zot",
+      description: "Query, read, and annotate the local Zotero research library.",
+      source: "skill",
+    },
+    {
+      name: "btw",
+      description: "Ask a quick ephemeral side question without interrupting the main turn.",
+      args: "[question]",
+      source: "built-in",
+    },
+    {
+      name: "deploy",
+      description: "Trigger workspace deployment checks.",
+      source: "plugin",
+    },
+  ];
+
+  it("parses /zot hi and /skill:zot hi against registered skill:zot command metadata", () => {
+    expect(parseLeadingSlashCommand("/zot hi", sampleCommands)).toEqual({
+      displayName: "zot",
+      rawName: "skill:zot",
+      description:
+        "Query, read, and annotate the local Zotero research library.",
+      sourceLabel: "skill",
+      rest: "hi",
+    });
+
+    expect(parseLeadingSlashCommand("/skill:zot hi", sampleCommands)).toEqual({
+      displayName: "zot",
+      rawName: "skill:zot",
+      description:
+        "Query, read, and annotate the local Zotero research library.",
+      sourceLabel: "skill",
+      rest: "hi",
+    });
+  });
+
+  it("strips Mare expanded <skill> XML wrapper, derives user/project source, and preserves trailing args", () => {
+    const userExpanded =
+      '<skill name="zot" location="/Users/demo/.claude/skills/zot/SKILL.md">\n# Long Skill Instructions\nNever show this raw XML in the user bubble.\n</skill>\n\nhi';
+    const parsedUser = parseLeadingSlashCommand(
+      userExpanded,
+      sampleCommands,
+      "/Users/demo/projects/app",
+    );
+    expect(parsedUser).toEqual({
+      displayName: "zot",
+      rawName: "skill:zot",
+      description:
+        "Query, read, and annotate the local Zotero research library.",
+      sourceLabel: "user",
+      rest: "hi",
+      isExpandedSkill: true,
+    });
+
+    const projectExpanded =
+      '<skill name="zot" location="/Users/demo/projects/app/.mare/skills/zot/SKILL.md">instructions</skill>\n\nsummarize paper';
+    const parsedProject = parseLeadingSlashCommand(
+      projectExpanded,
+      sampleCommands,
+      "/Users/demo/projects/app",
+    );
+    expect(parsedProject?.sourceLabel).toBe("project");
+    expect(parsedProject?.displayName).toBe("zot");
+    expect(parsedProject?.rest).toBe("summarize paper");
+
+    // Turn navigator preview strips raw XML into clean `/zot hi`
+    const turns = extractUserTurns([
+      {
+        kind: "user",
+        key: "u-1",
+        item: { id: "u-1", text: userExpanded, createdAtMs: 1000 },
+      },
+    ]);
+    expect(turns[0]?.preview).toBe("/zot hi");
+  });
+
+  it("parses built-in /btw quick question even without commands list and rejects file paths", () => {
+    expect(parseLeadingSlashCommand("/btw quick question", sampleCommands)).toEqual({
+      displayName: "btw",
+      rawName: "btw",
+      description:
+        "Ask a quick ephemeral side question without interrupting the main turn.",
+      sourceLabel: "built-in",
+      rest: "quick question",
+    });
+
+    expect(parseLeadingSlashCommand("/btw quick question")).toEqual({
+      displayName: "btw",
+      rawName: "btw",
+      description: undefined,
+      sourceLabel: "built-in",
+      rest: "quick question",
+    });
+
+    // Must never match POSIX file paths or unrecognized slash tokens
+    expect(
+      parseLeadingSlashCommand("/Users/demo/project/src/index.ts", sampleCommands),
+    ).toBeNull();
+    expect(parseLeadingSlashCommand("/etc/hosts check", sampleCommands)).toBeNull();
+    expect(parseLeadingSlashCommand("/unknowncmd hello", sampleCommands)).toBeNull();
+  });
+
+  it("renders inline soft-blue slash pill in UserMessage without exposing raw <skill> XML", () => {
+    const expandedText =
+      '<skill name="zot" location="/Users/demo/.claude/skills/zot/SKILL.md">\nSECRET_XML_BODY\n</skill>\n\nhi';
+    const item: UserTimelineItem = {
+      id: "u-skill-1",
+      kind: "user",
+      text: expandedText,
+      createdAtMs: 1_700_000_000_000,
+    };
+    const html = renderToStaticMarkup(
+      React.createElement(UserMessage, {
+        item,
+        slashCommands: sampleCommands,
+        workspaceRoot: "/Users/demo/projects/app",
+      }),
+    );
+    expect(html).toContain('data-cds="SlashCommandPill"');
+    expect(html).toContain('class="mare-slash-pill"');
+    expect(html).toContain(">/zot<");
+    expect(html).toContain("hi");
+    expect(html).not.toContain("SECRET_XML_BODY");
+    expect(html).not.toContain("<skill");
+
+    // Plain file path renders normally without a slash pill
+    const pathHtml = renderToStaticMarkup(
+      React.createElement(UserMessage, {
+        item: {
+          ...item,
+          id: "u-path-1",
+          text: "/Users/demo/project/src/index.ts",
+        },
+        slashCommands: sampleCommands,
+      }),
+    );
+    expect(pathHtml).not.toContain('data-cds="SlashCommandPill"');
+    expect(pathHtml).toContain("/Users/demo/project/src/index.ts");
   });
 });

@@ -1,4 +1,9 @@
-import type { ContentPart, UserTimelineItem } from "@mare-gui/contracts";
+import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
+import type {
+  ContentPart,
+  SlashCommandInfo,
+  UserTimelineItem,
+} from "@mare-gui/contracts";
 import {
   FileAudio,
   FileText,
@@ -24,6 +29,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../primitives/index.js";
+import {
+  parseLeadingSlashCommand,
+  type ParsedLeadingSlashCommand,
+} from "./conversationUtils.js";
 import { MessageActions } from "./MessageActions.js";
 
 const COLLAPSE_THRESHOLD_PX = 300;
@@ -34,6 +43,8 @@ export interface RewindOptions {
 
 export interface UserMessageProps {
   item: UserTimelineItem;
+  slashCommands?: readonly SlashCommandInfo[];
+  workspaceRoot?: string | null;
   expanded?: boolean;
   expandKey?: string;
   onSetExpanded?: (key: string, expanded: boolean) => void;
@@ -87,8 +98,62 @@ function renderUserText(text: string): ReactNode {
   });
 }
 
+function SlashCommandPill({
+  parsed,
+}: {
+  parsed: ParsedLeadingSlashCommand;
+}) {
+  const pillLabel = `/${parsed.displayName}`;
+  const descriptionText = parsed.description?.trim() || "Slash command";
+  const sourceSuffix = parsed.sourceLabel ? ` (${parsed.sourceLabel})` : "";
+
+  return (
+    <BaseTooltip.Root>
+      <BaseTooltip.Trigger
+        render={
+          <span
+            tabIndex={0}
+            data-cds="SlashCommandPill"
+            data-command={parsed.rawName}
+            className="mare-slash-pill"
+          >
+            {pillLabel}
+          </span>
+        }
+      />
+      <BaseTooltip.Portal>
+        <BaseTooltip.Positioner
+          side="top"
+          align="start"
+          sideOffset={8}
+          className="z-50"
+        >
+          <BaseTooltip.Popup
+            data-cds="SlashCommandPopover"
+            className="cds-popover mare-slash-popover w-max max-w-[340px] rounded-[10px] px-3.5 py-2.5 text-left font-sans outline-none"
+          >
+            <div className="font-mono text-[12px] leading-[16px] text-[var(--cds-text-muted,#898781)]">
+              {pillLabel}
+            </div>
+            <div className="mt-1 whitespace-normal break-words text-[13px] leading-[18.5px] font-normal text-[var(--cds-text-primary,#0b0b0b)]">
+              {descriptionText}
+              {sourceSuffix && (
+                <span className="text-[var(--cds-text-muted,#898781)]">
+                  {sourceSuffix}
+                </span>
+              )}
+            </div>
+          </BaseTooltip.Popup>
+        </BaseTooltip.Positioner>
+      </BaseTooltip.Portal>
+    </BaseTooltip.Root>
+  );
+}
+
 export const UserMessage = memo(function UserMessage({
   item,
+  slashCommands,
+  workspaceRoot,
   expanded: controlledExpanded,
   expandKey,
   onSetExpanded,
@@ -131,6 +196,18 @@ export const UserMessage = memo(function UserMessage({
     setRewindDialogOpen(true);
   }, []);
 
+  const parsedSlash = useMemo(
+    () => parseLeadingSlashCommand(item.text, slashCommands, workspaceRoot),
+    [item.text, slashCommands, workspaceRoot],
+  );
+
+  const displayPlainText = useMemo(() => {
+    if (parsedSlash?.isExpandedSkill) {
+      return `/${parsedSlash.displayName}${parsedSlash.rest ? ` ${parsedSlash.rest}` : ""}`;
+    }
+    return item.text;
+  }, [item.text, parsedSlash]);
+
   const handleConfirmRewind = useCallback(async () => {
     if (!onRewind || !rewindItemId || isRewinding) return;
     setIsRewinding(true);
@@ -138,8 +215,8 @@ export const UserMessage = memo(function UserMessage({
     try {
       await onRewind(rewindItemId, { restoreFiles });
       setRewindDialogOpen(false);
-      if (item.text.trim().length > 0) {
-        onPrefillComposer?.(item.text);
+      if (displayPlainText.trim().length > 0) {
+        onPrefillComposer?.(displayPlainText);
       }
     } catch (err) {
       // B-06: keep confirmation modal open with clear error feedback when rewind fails
@@ -151,14 +228,27 @@ export const UserMessage = memo(function UserMessage({
     } finally {
       setIsRewinding(false);
     }
-  }, [isRewinding, item.text, onPrefillComposer, onRewind, restoreFiles, rewindItemId]);
+  }, [displayPlainText, isRewinding, onPrefillComposer, onRewind, restoreFiles, rewindItemId]);
 
   const attachments = useMemo(
     () => (item.parts ?? []).filter((part) => part.type !== "text"),
     [item.parts],
   );
 
-  const renderedText = useMemo(() => renderUserText(item.text), [item.text]);
+  const renderedText = useMemo(() => {
+    if (!parsedSlash) return renderUserText(item.text);
+    return (
+      <>
+        <SlashCommandPill parsed={parsedSlash} />
+        {parsedSlash.rest.length > 0 && (
+          <>
+            {" "}
+            {renderUserText(parsedSlash.rest)}
+          </>
+        )}
+      </>
+    );
+  }, [item.text, parsedSlash]);
 
   useLayoutEffect(() => {
     const el = contentRef.current;
@@ -276,7 +366,7 @@ export const UserMessage = memo(function UserMessage({
 
       {/* Hover-reveal actions: Copy + Rewind (only when onRewind & item.mareItemId exist) */}
       <MessageActions
-        copyText={item.text}
+        copyText={displayPlainText}
         copyLabel="Copy message"
         align="end"
         onRewind={canRewind ? handleOpenRewind : undefined}
@@ -305,10 +395,10 @@ export const UserMessage = memo(function UserMessage({
               </DialogDescription>
             </DialogHeader>
 
-            {item.text.trim().length > 0 && (
+            {displayPlainText.trim().length > 0 && (
               <div className="mb-3.5 max-h-24 overflow-hidden rounded-[8px] border border-[var(--cds-border,rgba(11,11,11,0.1))] bg-[var(--cds-surface-0,#f9f9f7)] px-3 py-2 text-[12.5px] leading-[18px] text-[var(--cds-text-secondary,#52514e)]">
                 <div className="line-clamp-3 whitespace-pre-wrap break-words">
-                  {item.text}
+                  {displayPlainText}
                 </div>
               </div>
             )}

@@ -1510,6 +1510,8 @@ export function ThreadView({
                   {row.kind === "user" && (
                     <UserMessage
                       item={row.item}
+                      slashCommands={conversation.slashCommands}
+                      workspaceRoot={conversation.cwd}
                       expanded={expandedMap.get(userExpandKey) ?? false}
                       expandKey={userExpandKey}
                       onSetExpanded={handleSetExpanded}

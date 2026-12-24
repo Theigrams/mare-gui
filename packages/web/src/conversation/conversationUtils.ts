@@ -1,6 +1,7 @@
 import type {
   InlineDiffData,
   ReasoningTimelineItem,
+  SlashCommandInfo,
   ToolCallItem,
   ToolTimelineItem,
 } from "@mare-gui/contracts";
@@ -629,7 +630,12 @@ export function extractUserTurns(rows: ThreadRowNavInput[]): TurnNavEntry[] {
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
     if (row.kind !== "user" || !row.item) continue;
-    const rawText = (row.item.text ?? "").replace(/\s+/g, " ").trim();
+    const rawSource = row.item.text ?? "";
+    const parsedSlash = parseLeadingSlashCommand(rawSource);
+    const displaySource = parsedSlash
+      ? `/${parsedSlash.displayName}${parsedSlash.rest ? ` ${parsedSlash.rest}` : ""}`
+      : rawSource;
+    const rawText = displaySource.replace(/\s+/g, " ").trim();
     const fallbackPart = row.item.parts?.find((p) => p.type !== "text");
     const preview =
       rawText.length > 0
@@ -703,4 +709,189 @@ export function extractStreamingReasoningPreview(
     .filter((line) => line.length > 0);
   if (cleaned.length === 0) return "";
   return cleaned.slice(-maxLines).join("\n");
+}
+
+export interface ParsedLeadingSlashCommand {
+  /** Clean short command name rendered inside the pill without leading `/` (e.g. `"zot"`, `"btw"`). */
+  displayName: string;
+  /** Underlying registered command name (e.g. `"skill:zot"`, `"btw"`). */
+  rawName: string;
+  /** Command/skill description when known from `slashCommands`. */
+  description?: string;
+  /** Origin label displayed in the hover card (e.g. `"user"`, `"project"`, `"plugin"`, `"built-in"`, `"skill"`). */
+  sourceLabel?: string;
+  /** Remaining user text following the leading slash command or expanded `<skill>` wrapper. */
+  rest: string;
+  /** True when parsed from Mare's expanded `<skill ...>...</skill>` XML wrapper. */
+  isExpandedSkill?: boolean;
+}
+
+const KNOWN_BUILTIN_SLASH_COMMANDS = new Set([
+  "btw",
+  "side",
+  "compact",
+  "clear",
+  "new",
+  "help",
+  "status",
+  "model",
+  "effort",
+  "name",
+  "review",
+  "skills",
+  "resume",
+  "clone",
+  "undo",
+  "rewind",
+  "profile",
+  "commands",
+  "news",
+]);
+
+const LEADING_SKILL_WRAPPER_RE = /^\s*<skill\b([^>]*)>[\s\S]*?<\/skill>/i;
+const LEADING_SLASH_TOKEN_RE = /^\/([A-Za-z0-9_.:-]+)(?=$|\s)/;
+
+type SlashCommandLookupItem = SlashCommandInfo & { source?: string };
+
+function extractXmlAttr(attrs: string, attrName: string): string | undefined {
+  const re = new RegExp(`\\b${attrName}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "i");
+  const match = re.exec(attrs);
+  const val = match?.[1] ?? match?.[2];
+  return val && val.trim().length > 0 ? val.trim() : undefined;
+}
+
+function normalizePosix(p: string): string {
+  return p.replace(/\\/g, "/").replace(/\/+$/, "");
+}
+
+function deriveSkillSourceLabel(
+  location?: string,
+  workspaceRoot?: string | null,
+): string {
+  if (!location) return "skill";
+  const normLoc = normalizePosix(location);
+  const normWs = workspaceRoot ? normalizePosix(workspaceRoot) : "";
+  if (normWs && (normLoc === normWs || normLoc.startsWith(`${normWs}/`))) {
+    return "project";
+  }
+  if (
+    /(?:^|\/)(?:\.claude|\.config|\.agents|\.mare)\//i.test(normLoc) ||
+    normLoc.startsWith("~/.claude/") ||
+    normLoc.startsWith("~/.config/") ||
+    normLoc.startsWith("~/.agents/") ||
+    normLoc.startsWith("~/.mare/")
+  ) {
+    return "user";
+  }
+  return "skill";
+}
+
+function findMatchingSlashCommand(
+  token: string,
+  slashCommands?: readonly SlashCommandLookupItem[],
+): SlashCommandLookupItem | undefined {
+  if (!slashCommands || slashCommands.length === 0) return undefined;
+  const clean = token.replace(/^\/+/, "").trim().toLowerCase();
+  if (!clean) return undefined;
+
+  const exact = slashCommands.find((c) => c.name.toLowerCase() === clean);
+  if (exact) return exact;
+
+  if (clean.startsWith("skill:")) {
+    const shortName = clean.slice("skill:".length);
+    if (shortName) {
+      return slashCommands.find((c) => c.name.toLowerCase() === shortName);
+    }
+    return undefined;
+  }
+
+  return slashCommands.find(
+    (c) => c.name.toLowerCase() === `skill:${clean}`,
+  );
+}
+
+/**
+ * Parses a leading slash command or Mare's expanded `<skill name="..." location="...">...</skill>`
+ * wrapper from a sent user message so it can be rendered as an inline pill with a hover card.
+ *
+ * Non-command paths like `/Users/alice/foo.ts` or unrecognized leading `/tokens` return `null`.
+ */
+export function parseLeadingSlashCommand(
+  text: string,
+  slashCommands?: readonly SlashCommandLookupItem[],
+  workspaceRoot?: string | null,
+): ParsedLeadingSlashCommand | null {
+  if (!text) return null;
+
+  // Case A: Mare's expanded `<skill name="..." location="...">...</skill>` wrapper
+  const skillMatch = LEADING_SKILL_WRAPPER_RE.exec(text);
+  if (skillMatch) {
+    const attrs = skillMatch[1] ?? "";
+    const rawAttrName = extractXmlAttr(attrs, "name");
+    if (rawAttrName) {
+      const shortName = rawAttrName.replace(/^skill:/i, "").trim();
+      if (shortName) {
+        const location = extractXmlAttr(attrs, "location");
+        const matched =
+          findMatchingSlashCommand(`skill:${shortName}`, slashCommands) ??
+          findMatchingSlashCommand(shortName, slashCommands);
+        const sourceLabel = location
+          ? deriveSkillSourceLabel(location, workspaceRoot)
+          : matched?.source ?? "skill";
+        const rest = text.slice(skillMatch[0].length).replace(/^\s+/, "");
+        return {
+          displayName: shortName,
+          rawName: matched?.name ?? `skill:${shortName}`,
+          description: matched?.description,
+          sourceLabel,
+          rest,
+          isExpandedSkill: true,
+        };
+      }
+    }
+  }
+
+  // Case B: Plain leading `/command` token (never matches paths like `/Users/alice/foo.ts`)
+  const trimmedStart = text.trimStart();
+  const tokenMatch = LEADING_SLASH_TOKEN_RE.exec(trimmedStart);
+  if (!tokenMatch) return null;
+
+  const rawToken = tokenMatch[1] ?? "";
+  if (!rawToken || rawToken.includes("/")) return null;
+
+  const lowerToken = rawToken.toLowerCase();
+  const isExplicitSkill = lowerToken.startsWith("skill:");
+  const shortFromSkill = isExplicitSkill ? rawToken.slice("skill:".length) : "";
+
+  const matched = findMatchingSlashCommand(rawToken, slashCommands);
+  const isKnownBuiltin = KNOWN_BUILTIN_SLASH_COMMANDS.has(lowerToken);
+
+  if (!matched && !isKnownBuiltin && !(isExplicitSkill && shortFromSkill.length > 0)) {
+    return null;
+  }
+
+  const rawName = matched?.name ?? rawToken;
+  const displayName = rawName.toLowerCase().startsWith("skill:")
+    ? rawName.slice("skill:".length)
+    : isExplicitSkill && shortFromSkill
+      ? shortFromSkill
+      : rawToken;
+
+  const sourceLabel =
+    matched?.source ??
+    (rawName.toLowerCase().startsWith("skill:")
+      ? "skill"
+      : isKnownBuiltin
+        ? "built-in"
+        : undefined);
+
+  const rest = trimmedStart.slice(tokenMatch[0].length).replace(/^\s+/, "");
+
+  return {
+    displayName,
+    rawName,
+    description: matched?.description,
+    sourceLabel,
+    rest,
+  };
 }

@@ -352,6 +352,55 @@
     var(--cds-user-message-border, var(--cds-border-user-message, rgba(255, 255, 255, 0.08)));
 }
 
+/* Inline slash command pill inside user message bubbles (Light + Dark) */
+.mare-slash-pill {
+  display: inline-flex;
+  align-items: baseline;
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-size: 0.9285em;
+  line-height: 1.35;
+  font-weight: 500;
+  color: var(--cds-text-accent, #184f95);
+  background: color-mix(in srgb, var(--cds-fill-accent, #2a78d6) 13%, transparent);
+  vertical-align: baseline;
+  cursor: default;
+  outline: none;
+  transition: background-color var(--cds-dur-snap, 120ms) ease;
+}
+
+.mare-slash-pill:hover {
+  background: color-mix(in srgb, var(--cds-fill-accent, #2a78d6) 19%, transparent);
+}
+
+.mare-slash-pill:focus-visible {
+  box-shadow: 0 0 0 1.5px var(--cds-fill-accent, #2a78d6);
+}
+
+:root[data-theme="dark"] .mare-slash-pill,
+:root[data-mode="dark"] .mare-slash-pill {
+  color: var(--cds-text-accent, #7ab4ff);
+  background: color-mix(in srgb, var(--cds-fill-accent, #3b82f6) 20%, transparent);
+}
+
+:root[data-theme="dark"] .mare-slash-pill:hover,
+:root[data-mode="dark"] .mare-slash-pill:hover {
+  background: color-mix(in srgb, var(--cds-fill-accent, #3b82f6) 28%, transparent);
+}
+
+.mare-slash-popover {
+  transform-origin: var(--transform-origin);
+  transition:
+    transform var(--cds-dur-snap, 120ms) var(--cds-ease-snap, ease),
+    opacity var(--cds-dur-snap, 120ms) var(--cds-ease-snap, ease);
+}
+
+.mare-slash-popover[data-starting-style],
+.mare-slash-popover[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.98);
+}
+
 /* Live 2-line masked streaming reasoning preview window & expanded CoT body (14px italic) */
 .mare-thinking-body {
   color: color-mix(
