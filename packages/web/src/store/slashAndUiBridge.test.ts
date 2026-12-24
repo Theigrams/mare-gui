@@ -454,9 +454,19 @@ describe("liveController: slash commands, /skill shorthand, session switch, and 
     expect(pathRes).toEqual({ handled: false });
     expect(sentCalls.some((c) => c.method === "commands.run")).toBe(false);
 
-    // 4. Skill shorthand `/zot search paper` resolves to `/skill:zot search paper` with input forwarded
+    // 4. Skill shorthand `/zot search paper` resolves to `/skill:zot search paper` with schema-safe input:
+    // string `content` must NEVER be forwarded, and `images` are normalized with required `type: "image"`.
     const zotRes = await controller.composer.runSlashCommand?.("/zot search paper", {
       draftText: "/zot search paper",
+      content: "/zot search paper",
+      images: [
+        {
+          mime: "image/png",
+          data: "aGVsbG8=",
+          name: "should-be-stripped.png",
+          path: "/tmp/a.png",
+        },
+      ],
       delivery: "prompt",
     });
     expect(zotRes).toEqual({ handled: true });
@@ -468,8 +478,19 @@ describe("liveController: slash commands, /skill shorthand, session switch, and 
     expect(zotRun).toBeDefined();
     expect(zotRun?.params.input).toEqual({
       draft_text: "/zot search paper",
+      images: [
+        {
+          type: "image",
+          mime: "image/png",
+          data: "aGVsbG8=",
+          path: "/tmp/a.png",
+        },
+      ],
       delivery: "prompt",
     });
+    expect(
+      (zotRun?.params.input as Record<string, unknown>).content,
+    ).toBeUndefined();
 
     // 5. ui.notify -> toast; ui.overlay -> activeUiOverlay + closeUiOverlay; ui.set_editor -> CustomEvent
     transport.emit({

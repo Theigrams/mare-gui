@@ -838,11 +838,52 @@ describe("Slash command dispatch, ui.set_editor, popover tags & /btw side card",
     expect(handledRes).toEqual({ kind: "handled", switchedSessionId: undefined });
     expect(calls).toHaveLength(1);
     expect(calls[0]?.line).toBe("/btw what is prompt caching?");
-    expect(calls[0]?.opts).toMatchObject({
+    expect(calls[0]?.opts).toEqual({
       draftText: "/btw what is prompt caching?",
-      content: "/btw what is prompt caching?",
       delivery: "prompt",
     });
+    expect(
+      (calls[0]?.opts as Record<string, unknown>)?.content,
+    ).toBeUndefined();
+
+    // Image attachments pass array `content` and schema-compliant `images` with `type: "image"`
+    const imgCalls: Array<{ line: string; opts?: unknown }> = [];
+    const imgRes = await tryRunLeadingSlashCommand({
+      currentText: "/btw inspect this screenshot",
+      attachments: [
+        {
+          id: "att-img-1",
+          kind: "image",
+          name: "shot.png",
+          mime: "image/png",
+          size: 12,
+          dataBase64: "iVBORw0KGgo=",
+          path: "/tmp/shot.png",
+        },
+      ],
+      steer: false,
+      canSteer: false,
+      actions: {
+        runSlashCommand: async (line, opts) => {
+          imgCalls.push({ line, opts });
+          return { handled: true };
+        },
+      },
+    });
+    expect(imgRes).toEqual({ kind: "handled", switchedSessionId: undefined });
+    const imgOpts = imgCalls[0]?.opts as {
+      content?: unknown;
+      images?: unknown;
+    };
+    expect(Array.isArray(imgOpts.content)).toBe(true);
+    expect(imgOpts.images).toEqual([
+      {
+        type: "image",
+        mime: "image/png",
+        data: "iVBORw0KGgo=",
+        path: "/tmp/shot.png",
+      },
+    ]);
 
     // Non-command POSIX path falls through to sendPrompt when host returns { handled: false }
     const fallthroughRes = await tryRunLeadingSlashCommand({

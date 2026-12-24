@@ -4427,14 +4427,53 @@ export function createLiveAppController(
         }
 
         const wireInput: Record<string, unknown> = {};
-        if (opts?.draftText !== undefined) {
+        if (typeof opts?.draftText === "string") {
           wireInput.draft_text = opts.draftText;
         }
-        if (opts?.content !== undefined) {
-          wireInput.content = opts.content;
+        if (Array.isArray(opts?.content)) {
+          const validContent = opts.content.filter(
+            (part): part is Record<string, unknown> =>
+              Boolean(part) &&
+              typeof part === "object" &&
+              !Array.isArray(part) &&
+              typeof (part as Record<string, unknown>).type === "string" &&
+              ((part as Record<string, unknown>).type as string).length > 0,
+          );
+          if (validContent.length > 0) {
+            wireInput.content = validContent;
+          }
         }
-        if (opts?.images !== undefined) {
-          wireInput.images = opts.images;
+        if (Array.isArray(opts?.images)) {
+          const normalizedImages: Array<{
+            type: "image";
+            mime: string;
+            data: string;
+            path?: string;
+          }> = [];
+          for (const rawImg of opts.images) {
+            if (!rawImg || typeof rawImg !== "object" || Array.isArray(rawImg)) {
+              continue;
+            }
+            const img = rawImg as Record<string, unknown>;
+            if (
+              typeof img.mime === "string" &&
+              img.mime.length > 0 &&
+              typeof img.data === "string" &&
+              img.data.length > 0
+            ) {
+              normalizedImages.push({
+                type: "image",
+                mime: img.mime,
+                data: img.data,
+                ...(typeof img.path === "string" && img.path.length > 0
+                  ? { path: img.path }
+                  : {}),
+              });
+            }
+          }
+          if (normalizedImages.length > 0) {
+            wireInput.images = normalizedImages;
+          }
         }
         if (opts?.delivery !== undefined) {
           wireInput.delivery = opts.delivery;

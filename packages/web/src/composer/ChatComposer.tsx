@@ -233,12 +233,14 @@ export async function tryRunLeadingSlashCommand({
   }
 
   const payload = buildPromptPayload(currentText, attachments);
+  const content =
+    Array.isArray(payload) && payload.length > 0 ? payload : undefined;
   const images = attachments
-    .filter((a) => a.kind === "image" && a.dataBase64)
+    .filter((a) => a.kind === "image" && Boolean(a.mime) && Boolean(a.dataBase64))
     .map((a) => ({
+      type: "image" as const,
       mime: a.mime,
-      data: a.dataBase64,
-      name: a.name,
+      data: a.dataBase64!,
       ...(a.path ? { path: a.path } : {}),
     }));
   const delivery = steer && canSteer ? "steer" : "prompt";
@@ -246,8 +248,8 @@ export async function tryRunLeadingSlashCommand({
   try {
     const result = await actions.runSlashCommand(trimmed, {
       draftText: currentText,
-      content: payload,
-      images: images.length > 0 ? images : undefined,
+      ...(content ? { content } : {}),
+      ...(images.length > 0 ? { images } : {}),
       delivery,
     });
     if (result && typeof result === "object" && "handled" in result) {
