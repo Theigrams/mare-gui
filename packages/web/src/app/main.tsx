@@ -11,7 +11,10 @@ import "../conversation/prose.css";
 import "../diff-panel/diff.css";
 import "../composer/composer.css";
 import "../interactions/interactions.css";
+import { initUserCustomCss } from "../settings/userCustomCss.js";
 import { App } from "./App.js";
+
+initUserCustomCss();
 
 const rootEl = document.getElementById("root");
 if (!rootEl) {

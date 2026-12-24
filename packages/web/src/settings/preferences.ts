@@ -15,6 +15,8 @@ export interface UserPreferences {
   palette: ColorPalettePreset;
   defaultTranscriptView: TranscriptViewMode;
   fontScale: FontScalePreset;
+  uiFont: string;
+  proseFont: string;
   codeFont: string;
   transcriptWidth: TranscriptWidthPreset;
   sidebarHoverPeek: boolean;
@@ -36,6 +38,8 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   palette: "claude",
   defaultTranscriptView: "normal",
   fontScale: 100,
+  uiFont: "",
+  proseFont: "",
   codeFont: "",
   transcriptWidth: "medium",
   sidebarHoverPeek: true,
@@ -72,6 +76,14 @@ function normalizePreferences(raw: unknown): UserPreferences {
     obj.fontScale === 90 || obj.fontScale === 100 || obj.fontScale === 110
       ? obj.fontScale
       : DEFAULT_PREFERENCES.fontScale;
+  const uiFont =
+    typeof obj.uiFont === "string"
+      ? obj.uiFont.trim().slice(0, 160)
+      : DEFAULT_PREFERENCES.uiFont;
+  const proseFont =
+    typeof obj.proseFont === "string"
+      ? obj.proseFont.trim().slice(0, 160)
+      : DEFAULT_PREFERENCES.proseFont;
   const codeFont =
     typeof obj.codeFont === "string"
       ? obj.codeFont.trim().slice(0, 160)
@@ -87,6 +99,8 @@ function normalizePreferences(raw: unknown): UserPreferences {
     palette,
     defaultTranscriptView,
     fontScale,
+    uiFont,
+    proseFont,
     codeFont,
     transcriptWidth,
     sidebarHoverPeek:
@@ -140,11 +154,39 @@ export function applyPreferencesToDocument(prefs: UserPreferences): void {
     "--cds-transcript-max-width",
     TRANSCRIPT_WIDTH_PX[prefs.transcriptWidth] ?? TRANSCRIPT_WIDTH_PX.medium,
   );
+  const trimmedUiFont = prefs.uiFont.trim();
+  const sanitizedUiFont = trimmedUiFont.replace(/"/g, "").trim();
+  if (trimmedUiFont && (trimmedUiFont.includes(",") || sanitizedUiFont)) {
+    const uiFontValue = trimmedUiFont.includes(",")
+      ? trimmedUiFont
+      : `"${sanitizedUiFont}", var(--font-sans-fallbacks)`;
+    root.style.setProperty("--cds-font-sans", uiFontValue);
+    root.style.setProperty("--cds-font-sans-display", uiFontValue);
+  } else {
+    root.style.removeProperty("--cds-font-sans");
+    root.style.removeProperty("--cds-font-sans-display");
+  }
+
+  const trimmedProseFont = prefs.proseFont.trim();
+  const sanitizedProseFont = trimmedProseFont.replace(/"/g, "").trim();
+  if (
+    trimmedProseFont &&
+    (trimmedProseFont.includes(",") || sanitizedProseFont)
+  ) {
+    const proseFontValue = trimmedProseFont.includes(",")
+      ? trimmedProseFont
+      : `"${sanitizedProseFont}", ui-serif, Georgia, "Times New Roman", var(--font-cjk-sans-fallback), serif`;
+    root.style.setProperty("--cds-font-voice", proseFontValue);
+  } else {
+    root.style.removeProperty("--cds-font-voice");
+  }
+
   const trimmedCodeFont = prefs.codeFont.trim();
-  if (trimmedCodeFont) {
+  const sanitizedCodeFont = trimmedCodeFont.replace(/"/g, "").trim();
+  if (trimmedCodeFont && (trimmedCodeFont.includes(",") || sanitizedCodeFont)) {
     const fontValue = trimmedCodeFont.includes(",")
       ? trimmedCodeFont
-      : `"${trimmedCodeFont.replace(/"/g, "")}", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`;
+      : `"${sanitizedCodeFont}", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`;
     root.style.setProperty("--cds-code-font", fontValue);
   } else {
     root.style.removeProperty("--cds-code-font");

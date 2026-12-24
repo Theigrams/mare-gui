@@ -10,6 +10,7 @@ import type {
   ModelInfo,
   PermissionModeInfo,
   ThemePreference,
+  UserStyleStatus,
 } from "@mare-gui/contracts";
 import {
   AlertTriangle,
@@ -17,6 +18,7 @@ import {
   Check,
   Cpu,
   FileCode2,
+  FolderOpen,
   KeyRound,
   Loader2,
   Monitor,
@@ -58,6 +60,12 @@ import {
   type TranscriptWidthPreset,
   type UserPreferences,
 } from "./preferences.js";
+import {
+  fetchUserStyleStatus,
+  formatShortConfigPath,
+  openUserStyleFolder,
+  reloadUserCustomCss,
+} from "./userCustomCss.js";
 import {
   classifyNetworkPermission,
   extractNetworkAllowlistHosts,
@@ -387,6 +395,15 @@ export function SettingsDialog({
     getNotificationPermission(),
   );
   const [testNotice, setTestNotice] = useState<string | null>(null);
+  const [userStyleStatus, setUserStyleStatus] =
+    useState<UserStyleStatus | null>(null);
+  const [userStyleBusy, setUserStyleBusy] = useState<"open" | "reload" | null>(
+    null,
+  );
+  const [userStyleReloaded, setUserStyleReloaded] = useState(false);
+  const styleReloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
 
   // Live Mare engine settings snapshot (lazy-loaded ONLY when open === true)
   const [mareSnapshot, setMareSnapshot] = useState<MareRuntimeSnapshot | null>(
@@ -436,8 +453,51 @@ export function SettingsDialog({
   useEffect(() => {
     return () => {
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+      if (styleReloadTimerRef.current) clearTimeout(styleReloadTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    void fetchUserStyleStatus().then((status) => {
+      if (!cancelled) setUserStyleStatus(status);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  const handleOpenUserStyleFolder = useCallback(async () => {
+    if (userStyleBusy) return;
+    setUserStyleBusy("open");
+    try {
+      const nextStatus = await openUserStyleFolder();
+      if (nextStatus) setUserStyleStatus(nextStatus);
+      await reloadUserCustomCss();
+    } finally {
+      setUserStyleBusy(null);
+    }
+  }, [userStyleBusy]);
+
+  const handleReloadUserStyleCss = useCallback(async () => {
+    if (userStyleBusy) return;
+    setUserStyleBusy("reload");
+    try {
+      await reloadUserCustomCss();
+      const nextStatus = await fetchUserStyleStatus();
+      if (nextStatus) setUserStyleStatus(nextStatus);
+      setUserStyleReloaded(true);
+      if (styleReloadTimerRef.current) {
+        clearTimeout(styleReloadTimerRef.current);
+      }
+      styleReloadTimerRef.current = setTimeout(() => {
+        setUserStyleReloaded(false);
+      }, 1800);
+    } finally {
+      setUserStyleBusy(null);
+    }
+  }, [userStyleBusy]);
 
   const flashSavedKey = useCallback((key: string) => {
     setSavedKey(key);
@@ -1134,8 +1194,72 @@ export function SettingsDialog({
                     })}
                   </div>
 
-                  {/* Code font input */}
+                  {/* UI font input */}
                   <div className="flex items-center justify-between gap-4 pt-1">
+                    <div className="min-w-0">
+                      <div className="text-[12.5px] font-medium text-primary cds-weight-medium">
+                        UI font
+                      </div>
+                      <div className="text-[11px] text-muted">
+                        Sans-serif family for chrome, controls, and labels.
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <Input
+                        size="sm"
+                        aria-label="UI font"
+                        value={prefs.uiFont}
+                        onChange={(e) => update({ uiFont: e.target.value })}
+                        placeholder="Inter Variable (default)"
+                        className="w-48 text-[11.5px]"
+                      />
+                      {prefs.uiFont && (
+                        <button
+                          type="button"
+                          onClick={() => update({ uiFont: "" })}
+                          className="cds-btn-compact"
+                          title="Reset UI font to bundled default"
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Prose font input */}
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <div className="text-[12.5px] font-medium text-primary cds-weight-medium">
+                        Prose font
+                      </div>
+                      <div className="text-[11px] text-muted">
+                        Serif / reading font family for editorial prose accents.
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <Input
+                        size="sm"
+                        aria-label="Prose font"
+                        value={prefs.proseFont}
+                        onChange={(e) => update({ proseFont: e.target.value })}
+                        placeholder="Newsreader Variable (default)"
+                        className="w-48 text-[11.5px]"
+                      />
+                      {prefs.proseFont && (
+                        <button
+                          type="button"
+                          onClick={() => update({ proseFont: "" })}
+                          className="cds-btn-compact"
+                          title="Reset prose font to bundled default"
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Code font input */}
+                  <div className="flex items-center justify-between gap-4">
                     <div className="min-w-0">
                       <div className="text-[12.5px] font-medium text-primary cds-weight-medium">
                         Code font
@@ -1151,7 +1275,7 @@ export function SettingsDialog({
                         value={prefs.codeFont}
                         onChange={(e) => update({ codeFont: e.target.value })}
                         placeholder="System monospace"
-                        className="w-44 font-mono text-[11.5px]"
+                        className="w-48 font-mono text-[11.5px]"
                       />
                       {prefs.codeFont && (
                         <button
@@ -1164,6 +1288,89 @@ export function SettingsDialog({
                         </button>
                       )}
                     </div>
+                  </div>
+
+                  {/* Custom CSS & local fonts subsection */}
+                  <div
+                    data-testid="custom-fonts-section"
+                    className="flex flex-col gap-2 rounded-[8px] border border-border bg-surface-1 px-3 py-2.5"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[12.5px] font-medium text-primary cds-weight-medium">
+                          Custom CSS &amp; local fonts
+                        </div>
+                        <div className="mt-0.5 text-[11px] leading-[15px] text-muted">
+                          Drop <code className="font-mono text-[10.5px]">.woff2</code> /{" "}
+                          <code className="font-mono text-[10.5px]">.ttf</code> /{" "}
+                          <code className="font-mono text-[10.5px]">.otf</code> fonts and{" "}
+                          <code className="font-mono text-[10.5px]">custom.css</code> into
+                          your local config folder to override fonts without rebuilding.
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={userStyleBusy !== null}
+                          onClick={() => void handleOpenUserStyleFolder()}
+                          className="cds-btn-compact"
+                          title="Create (if needed) and open your local custom fonts folder"
+                        >
+                          {userStyleBusy === "open" ? (
+                            <Loader2 className="h-3 w-3 animate-spin text-muted" />
+                          ) : (
+                            <FolderOpen className="h-3 w-3 text-muted" />
+                          )}
+                          <span>Open folder</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={userStyleBusy !== null}
+                          onClick={() => void handleReloadUserStyleCss()}
+                          className="cds-btn-compact"
+                          title="Reload custom.css immediately without restarting"
+                        >
+                          {userStyleBusy === "reload" ? (
+                            <Loader2 className="h-3 w-3 animate-spin text-muted" />
+                          ) : userStyleReloaded ? (
+                            <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                          ) : (
+                            <RefreshCw className="h-3 w-3 text-muted" />
+                          )}
+                          <span>{userStyleReloaded ? "Reloaded" : "Reload CSS"}</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {userStyleStatus && (
+                      <div
+                        data-testid="custom-fonts-status"
+                        className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted"
+                      >
+                        <code className="rounded bg-alpha-1 px-1.5 py-0.5 font-mono text-[10.5px] text-secondary">
+                          {formatShortConfigPath(
+                            userStyleStatus.configDir,
+                            typeof window !== "undefined"
+                              ? window.mareDesktop?.homeDir
+                              : undefined,
+                          )}
+                        </code>
+                        <span>
+                          {userStyleStatus.hasCustomCss ||
+                          userStyleStatus.fontFiles.length > 0
+                            ? `${
+                                userStyleStatus.hasCustomCss
+                                  ? "custom.css active"
+                                  : "no custom.css"
+                              } · ${userStyleStatus.fontFiles.length} ${
+                                userStyleStatus.fontFiles.length === 1
+                                  ? "font file"
+                                  : "font files"
+                              }`
+                            : "Not created yet"}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   {/* Transcript width segmented control */}

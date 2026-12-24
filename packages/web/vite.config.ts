@@ -97,6 +97,10 @@ export default defineConfig({
             ws: true,
             changeOrigin: true,
           },
+          "/user-assets": {
+            target: gatewayTarget,
+            changeOrigin: true,
+          },
           "/readyz": {
             target: gatewayTarget,
             changeOrigin: true,

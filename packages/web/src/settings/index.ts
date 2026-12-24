@@ -26,6 +26,16 @@ export {
   triggerAttentionCue,
 } from "./notifications.js";
 
+export {
+  USER_CUSTOM_CSS_HREF,
+  USER_CUSTOM_CSS_LINK_ID,
+  fetchUserStyleStatus,
+  formatShortConfigPath,
+  initUserCustomCss,
+  openUserStyleFolder,
+  reloadUserCustomCss,
+} from "./userCustomCss.js";
+
 export { SettingsDialog } from "./SettingsDialog.js";
 export type { SettingsDialogProps } from "./SettingsDialog.js";
 export {

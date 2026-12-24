@@ -27,6 +27,13 @@ import {
   updateUserPreferences,
   resetUserPreferences,
 } from "./preferences.js";
+import {
+  USER_CUSTOM_CSS_HREF,
+  USER_CUSTOM_CSS_LINK_ID,
+  formatShortConfigPath,
+  initUserCustomCss,
+  reloadUserCustomCss,
+} from "./userCustomCss.js";
 
 describe("Settings helpers (F-3, V-3, B-17)", () => {
   it("F-3: classifies 3-state network permission and round-trips allowlist hosts", () => {
@@ -122,6 +129,171 @@ describe("Settings helpers (F-3, V-3, B-17)", () => {
       const reset = resetUserPreferences();
       expect(reset.transcriptWidth).toBe("medium");
       expect(reset.codeFont).toBe("");
+    } finally {
+      if (prevDoc === undefined) {
+        delete (globalThis as { document?: unknown }).document;
+      } else {
+        (globalThis as { document?: unknown }).document = prevDoc;
+      }
+    }
+  });
+
+  it("normalizes uiFont and proseFont preferences, applies CSS custom properties, preserves comma-separated stacks, and resets cleanly", () => {
+    const props = new Map<string, string>();
+    const prevDoc = (globalThis as { document?: unknown }).document;
+    (globalThis as { document?: unknown }).document = {
+      documentElement: {
+        dataset: {} as Record<string, string>,
+        style: {
+          fontSize: "",
+          setProperty: (k: string, v: string) => props.set(k, v),
+          removeProperty: (k: string) => props.delete(k),
+        },
+      },
+    };
+
+    try {
+      expect(DEFAULT_PREFERENCES.uiFont).toBe("");
+      expect(DEFAULT_PREFERENCES.proseFont).toBe("");
+
+      // Single family names: quotes stripped and Latin-before-CJK fallbacks appended
+      const updated = updateUserPreferences({
+        uiFont: '  "IBM Plex Sans"  ',
+        proseFont: '  "Literata"  ',
+      });
+      expect(updated.uiFont).toBe('"IBM Plex Sans"');
+      expect(updated.proseFont).toBe('"Literata"');
+      expect(props.get("--cds-font-sans")).toBe(
+        '"IBM Plex Sans", var(--font-sans-fallbacks)',
+      );
+      expect(props.get("--cds-font-sans-display")).toBe(
+        '"IBM Plex Sans", var(--font-sans-fallbacks)',
+      );
+      expect(props.get("--cds-font-voice")).toBe(
+        '"Literata", ui-serif, Georgia, "Times New Roman", var(--font-cjk-sans-fallback), serif',
+      );
+
+      // Comma-separated stacks preserved verbatim
+      const withStacks = updateUserPreferences({
+        uiFont: '"Custom Sans", "Helvetica Neue", sans-serif',
+        proseFont: '"Custom Serif", Georgia, serif',
+      });
+      expect(withStacks.uiFont).toBe(
+        '"Custom Sans", "Helvetica Neue", sans-serif',
+      );
+      expect(props.get("--cds-font-sans")).toBe(
+        '"Custom Sans", "Helvetica Neue", sans-serif',
+      );
+      expect(props.get("--cds-font-sans-display")).toBe(
+        '"Custom Sans", "Helvetica Neue", sans-serif',
+      );
+      expect(props.get("--cds-font-voice")).toBe(
+        '"Custom Serif", Georgia, serif',
+      );
+
+      // Length cap at 160 chars
+      const longName = "A".repeat(220);
+      const capped = updateUserPreferences({
+        uiFont: longName,
+        proseFont: longName,
+      });
+      expect(capped.uiFont.length).toBe(160);
+      expect(capped.proseFont.length).toBe(160);
+
+      // Clearing removes inline properties so Scheme B custom.css / bundled defaults apply
+      applyPreferencesToDocument({
+        ...DEFAULT_PREFERENCES,
+        uiFont: "",
+        proseFont: "",
+      });
+      expect(props.has("--cds-font-sans")).toBe(false);
+      expect(props.has("--cds-font-sans-display")).toBe(false);
+      expect(props.has("--cds-font-voice")).toBe(false);
+
+      const reset = resetUserPreferences();
+      expect(reset.uiFont).toBe("");
+      expect(reset.proseFont).toBe("");
+    } finally {
+      if (prevDoc === undefined) {
+        delete (globalThis as { document?: unknown }).document;
+      } else {
+        (globalThis as { document?: unknown }).document = prevDoc;
+      }
+    }
+  });
+
+  it("initializes and hot-reloads the runtime user custom.css link idempotently", async () => {
+    const prevDoc = (globalThis as { document?: unknown }).document;
+    const appended: Array<{
+      id: string;
+      rel: string;
+      href: string;
+      tagName: string;
+      addEventListener: (
+        ev: string,
+        fn: () => void,
+        opts?: { once?: boolean },
+      ) => void;
+      removeEventListener: (ev: string, fn: () => void) => void;
+    }> = [];
+
+    (globalThis as { document?: unknown }).document = {
+      head: {
+        appendChild: (node: (typeof appended)[number]) => {
+          appended.push(node);
+          return node;
+        },
+      },
+      getElementById: (id: string) =>
+        appended.find((n) => n.id === id) ?? null,
+      createElement: (tag: string) => {
+        const listeners = new Map<string, Set<() => void>>();
+        let currentHref = "";
+        return {
+          id: "",
+          rel: "",
+          tagName: tag.toUpperCase(),
+          get href() {
+            return currentHref;
+          },
+          set href(val: string) {
+            currentHref = val;
+            queueMicrotask(() => {
+              for (const fn of listeners.get("load") ?? []) fn();
+              listeners.get("load")?.clear();
+            });
+          },
+          addEventListener(ev: string, fn: () => void) {
+            if (!listeners.has(ev)) listeners.set(ev, new Set());
+            listeners.get(ev)!.add(fn);
+          },
+          removeEventListener(ev: string, fn: () => void) {
+            listeners.get(ev)?.delete(fn);
+          },
+        };
+      },
+    };
+
+    try {
+      const first = initUserCustomCss();
+      const second = initUserCustomCss();
+      expect(first).toBeTruthy();
+      expect(second).toBe(first);
+      expect(appended).toHaveLength(1);
+      expect(appended[0]?.id).toBe(USER_CUSTOM_CSS_LINK_ID);
+      expect(appended[0]?.rel).toBe("stylesheet");
+      expect(appended[0]?.href).toBe(USER_CUSTOM_CSS_HREF);
+
+      await reloadUserCustomCss();
+      expect(appended[0]?.href).toMatch(/^\/user-assets\/custom\.css\?t=\d+$/);
+
+      expect(
+        formatShortConfigPath("/Users/alice/.config/mare/gui", "/Users/alice"),
+      ).toBe("~/.config/mare/gui");
+      expect(formatShortConfigPath("/home/bob/.config/mare/gui")).toBe(
+        "~/.config/mare/gui",
+      );
+      expect(formatShortConfigPath("/opt/mare/gui")).toBe("/opt/mare/gui");
     } finally {
       if (prevDoc === undefined) {
         delete (globalThis as { document?: unknown }).document;
