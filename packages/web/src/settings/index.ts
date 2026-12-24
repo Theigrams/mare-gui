@@ -29,12 +29,16 @@ export {
 export {
   USER_CUSTOM_CSS_HREF,
   USER_CUSTOM_CSS_LINK_ID,
+  USER_CUSTOM_CSS_LOADED_EVENT,
   fetchUserStyleStatus,
   formatShortConfigPath,
   initUserCustomCss,
   openUserStyleFolder,
+  readActiveFonts,
   reloadUserCustomCss,
+  resolveActivePrimaryFont,
 } from "./userCustomCss.js";
+export type { ActiveFonts } from "./userCustomCss.js";
 
 export { SettingsDialog } from "./SettingsDialog.js";
 export type { SettingsDialogProps } from "./SettingsDialog.js";

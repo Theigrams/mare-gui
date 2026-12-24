@@ -61,10 +61,13 @@ import {
   type UserPreferences,
 } from "./preferences.js";
 import {
+  USER_CUSTOM_CSS_LOADED_EVENT,
   fetchUserStyleStatus,
   formatShortConfigPath,
   openUserStyleFolder,
+  readActiveFonts,
   reloadUserCustomCss,
+  type ActiveFonts,
 } from "./userCustomCss.js";
 import {
   classifyNetworkPermission,
@@ -401,6 +404,9 @@ export function SettingsDialog({
     null,
   );
   const [userStyleReloaded, setUserStyleReloaded] = useState(false);
+  const [activeFonts, setActiveFonts] = useState<ActiveFonts>(() =>
+    readActiveFonts(),
+  );
   const styleReloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
@@ -457,16 +463,52 @@ export function SettingsDialog({
     };
   }, []);
 
+  const scheduleActiveFontsRefresh = useCallback(() => {
+    if (
+      typeof window !== "undefined" &&
+      typeof window.requestAnimationFrame === "function"
+    ) {
+      window.requestAnimationFrame(() => {
+        setActiveFonts(readActiveFonts());
+      });
+    } else {
+      setActiveFonts(readActiveFonts());
+    }
+  }, []);
+
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
     void fetchUserStyleStatus().then((status) => {
       if (!cancelled) setUserStyleStatus(status);
     });
+    const onCustomCssLoaded = () => {
+      if (!cancelled) scheduleActiveFontsRefresh();
+    };
+    if (typeof window !== "undefined") {
+      window.addEventListener(USER_CUSTOM_CSS_LOADED_EVENT, onCustomCssLoaded);
+    }
     return () => {
       cancelled = true;
+      if (typeof window !== "undefined") {
+        window.removeEventListener(
+          USER_CUSTOM_CSS_LOADED_EVENT,
+          onCustomCssLoaded,
+        );
+      }
     };
-  }, [open]);
+  }, [open, scheduleActiveFontsRefresh]);
+
+  useEffect(() => {
+    if (!open) return;
+    scheduleActiveFontsRefresh();
+  }, [
+    open,
+    prefs.uiFont,
+    prefs.proseFont,
+    prefs.codeFont,
+    scheduleActiveFontsRefresh,
+  ]);
 
   const handleOpenUserStyleFolder = useCallback(async () => {
     if (userStyleBusy) return;
@@ -475,16 +517,18 @@ export function SettingsDialog({
       const nextStatus = await openUserStyleFolder();
       if (nextStatus) setUserStyleStatus(nextStatus);
       await reloadUserCustomCss();
+      scheduleActiveFontsRefresh();
     } finally {
       setUserStyleBusy(null);
     }
-  }, [userStyleBusy]);
+  }, [userStyleBusy, scheduleActiveFontsRefresh]);
 
   const handleReloadUserStyleCss = useCallback(async () => {
     if (userStyleBusy) return;
     setUserStyleBusy("reload");
     try {
       await reloadUserCustomCss();
+      scheduleActiveFontsRefresh();
       const nextStatus = await fetchUserStyleStatus();
       if (nextStatus) setUserStyleStatus(nextStatus);
       setUserStyleReloaded(true);
@@ -497,7 +541,7 @@ export function SettingsDialog({
     } finally {
       setUserStyleBusy(null);
     }
-  }, [userStyleBusy]);
+  }, [userStyleBusy, scheduleActiveFontsRefresh]);
 
   const flashSavedKey = useCallback((key: string) => {
     setSavedKey(key);
@@ -1208,10 +1252,11 @@ export function SettingsDialog({
                       <Input
                         size="sm"
                         aria-label="UI font"
+                        title={`Current UI font: ${activeFonts.ui}`}
                         value={prefs.uiFont}
                         onChange={(e) => update({ uiFont: e.target.value })}
-                        placeholder="Inter Variable (default)"
-                        className="w-48 text-[11.5px]"
+                        placeholder={activeFonts.ui}
+                        className="w-48 text-[11.5px] placeholder:text-secondary"
                       />
                       {prefs.uiFont && (
                         <button
@@ -1240,10 +1285,11 @@ export function SettingsDialog({
                       <Input
                         size="sm"
                         aria-label="Prose font"
+                        title={`Current prose font: ${activeFonts.prose}`}
                         value={prefs.proseFont}
                         onChange={(e) => update({ proseFont: e.target.value })}
-                        placeholder="Newsreader Variable (default)"
-                        className="w-48 text-[11.5px]"
+                        placeholder={activeFonts.prose}
+                        className="w-48 text-[11.5px] placeholder:text-secondary"
                       />
                       {prefs.proseFont && (
                         <button
@@ -1272,10 +1318,11 @@ export function SettingsDialog({
                       <Input
                         size="sm"
                         aria-label="Code font"
+                        title={`Current code font: ${activeFonts.code}`}
                         value={prefs.codeFont}
                         onChange={(e) => update({ codeFont: e.target.value })}
-                        placeholder="System monospace"
-                        className="w-48 font-mono text-[11.5px]"
+                        placeholder={activeFonts.code}
+                        className="w-48 font-mono text-[11.5px] placeholder:text-secondary"
                       />
                       {prefs.codeFont && (
                         <button

@@ -2,6 +2,47 @@ import type { UserStyleStatus } from "@mare-gui/contracts";
 
 export const USER_CUSTOM_CSS_LINK_ID = "mare-user-custom-css";
 export const USER_CUSTOM_CSS_HREF = "/user-assets/custom.css";
+export const USER_CUSTOM_CSS_LOADED_EVENT = "mare:user-custom-css-loaded";
+
+export interface ActiveFonts {
+  ui: string;
+  prose: string;
+  code: string;
+}
+
+const GENERIC_FONT_FAMILIES = new Set([
+  "serif",
+  "sans-serif",
+  "monospace",
+  "cursive",
+  "fantasy",
+  "system-ui",
+  "ui-serif",
+  "ui-sans-serif",
+  "ui-monospace",
+  "ui-rounded",
+  "emoji",
+  "math",
+  "fangsong",
+  "inherit",
+  "initial",
+  "unset",
+  "revert",
+]);
+
+function dispatchUserCustomCssLoaded(): void {
+  if (
+    typeof window === "undefined" ||
+    typeof window.dispatchEvent !== "function"
+  ) {
+    return;
+  }
+  try {
+    window.dispatchEvent(new Event(USER_CUSTOM_CSS_LOADED_EVENT));
+  } catch {
+    // ignore environments without Event constructor
+  }
+}
 
 function isUserStyleStatus(value: unknown): value is UserStyleStatus {
   if (!value || typeof value !== "object") return false;
@@ -14,6 +55,93 @@ function isUserStyleStatus(value: unknown): value is UserStyleStatus {
     Array.isArray(obj.fontFiles) &&
     obj.fontFiles.every((f) => typeof f === "string")
   );
+}
+
+function stripSurroundingQuotes(token: string): string {
+  const trimmed = token.trim();
+  if (
+    trimmed.length >= 2 &&
+    ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+      (trimmed.startsWith("'") && trimmed.endsWith("'")))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+function expandCssVarReferences(
+  rawValue: string,
+  getPropertyValue: (name: string) => string,
+  maxHops = 6,
+): string {
+  let current = rawValue.trim();
+  for (let hop = 0; hop < maxHops && current.includes("var("); hop++) {
+    let changed = false;
+    current = current.replace(
+      /var\(\s*(--[a-zA-Z0-9_-]+)\s*(?:,\s*([^()]+))?\)/g,
+      (_match, varName: string, fallbackExpr?: string) => {
+        changed = true;
+        const resolved = getPropertyValue(varName).trim();
+        if (resolved) return resolved;
+        return fallbackExpr ? fallbackExpr.trim() : "";
+      },
+    );
+    if (!changed) break;
+  }
+  return current.trim();
+}
+
+/**
+ * Resolves the primary display font family currently active for `cssVar` on
+ * `document.documentElement`, expanding nested `var(--...)` references up to
+ * 6 hops and stripping surrounding quotes. Returns `fallback` when unavailable.
+ */
+export function resolveActivePrimaryFont(
+  cssVar: string,
+  fallback: string,
+): string {
+  if (
+    typeof document === "undefined" ||
+    !document.documentElement ||
+    typeof getComputedStyle !== "function"
+  ) {
+    return fallback;
+  }
+  try {
+    const style = getComputedStyle(document.documentElement);
+    const getProp = (name: string) => style.getPropertyValue(name) ?? "";
+    const raw = getProp(cssVar);
+    if (!raw.trim()) return fallback;
+
+    const expanded = expandCssVarReferences(raw, getProp, 6);
+    if (!expanded) return fallback;
+
+    const tokens = expanded
+      .split(",")
+      .map(stripSurroundingQuotes)
+      .filter((t) => t.length > 0 && !t.includes("var("));
+
+    if (tokens.length === 0) return fallback;
+
+    const nonGeneric = tokens.find(
+      (token) => !GENERIC_FONT_FAMILIES.has(token.toLowerCase()),
+    );
+    return nonGeneric ?? tokens[0] ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/**
+ * Reads the currently rendered UI, Prose, and Code primary font families from
+ * computed root CSS custom properties.
+ */
+export function readActiveFonts(): ActiveFonts {
+  return {
+    ui: resolveActivePrimaryFont("--cds-font-sans", "Inter Variable"),
+    prose: resolveActivePrimaryFont("--cds-font-voice", "Newsreader Variable"),
+    code: resolveActivePrimaryFont("--cds-font-mono", "SF Mono"),
+  };
 }
 
 /**
@@ -30,6 +158,9 @@ export function initUserCustomCss(): HTMLLinkElement | null {
   const link = document.createElement("link");
   link.id = USER_CUSTOM_CSS_LINK_ID;
   link.rel = "stylesheet";
+  if (typeof link.addEventListener === "function") {
+    link.addEventListener("load", dispatchUserCustomCssLoaded);
+  }
   link.href = USER_CUSTOM_CSS_HREF;
   document.head.appendChild(link);
   return link;
@@ -50,7 +181,7 @@ export function reloadUserCustomCss(): Promise<void> {
   return new Promise<void>((resolve) => {
     let settled = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
-    const finish = () => {
+    const finish = (loaded: boolean) => {
       if (settled) return;
       settled = true;
       if (timer !== null) {
@@ -58,19 +189,25 @@ export function reloadUserCustomCss(): Promise<void> {
         timer = null;
       }
       if (typeof link.removeEventListener === "function") {
-        link.removeEventListener("load", finish);
-        link.removeEventListener("error", finish);
+        link.removeEventListener("load", onLoad);
+        link.removeEventListener("error", onError);
+      }
+      if (loaded) {
+        dispatchUserCustomCssLoaded();
       }
       resolve();
     };
+    const onLoad = () => finish(true);
+    const onError = () => finish(false);
+
     if (typeof link.addEventListener === "function") {
-      link.addEventListener("load", finish, { once: true });
-      link.addEventListener("error", finish, { once: true });
-      timer = setTimeout(finish, 2000);
+      link.addEventListener("load", onLoad, { once: true });
+      link.addEventListener("error", onError, { once: true });
+      timer = setTimeout(() => finish(false), 2000);
     }
     link.href = nextHref;
     if (typeof link.addEventListener !== "function") {
-      finish();
+      finish(true);
     }
   });
 }

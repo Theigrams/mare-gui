@@ -30,9 +30,12 @@ import {
 import {
   USER_CUSTOM_CSS_HREF,
   USER_CUSTOM_CSS_LINK_ID,
+  USER_CUSTOM_CSS_LOADED_EVENT,
   formatShortConfigPath,
   initUserCustomCss,
+  readActiveFonts,
   reloadUserCustomCss,
+  resolveActivePrimaryFont,
 } from "./userCustomCss.js";
 
 describe("Settings helpers (F-3, V-3, B-17)", () => {
@@ -299,6 +302,91 @@ describe("Settings helpers (F-3, V-3, B-17)", () => {
         delete (globalThis as { document?: unknown }).document;
       } else {
         (globalThis as { document?: unknown }).document = prevDoc;
+      }
+    }
+  });
+
+  it("resolves the active primary font family from direct stacks, nested var() chains, and quoted names with clean fallbacks", () => {
+    const prevDoc = (globalThis as { document?: unknown }).document;
+    const prevGetComputedStyle = (
+      globalThis as { getComputedStyle?: unknown }
+    ).getComputedStyle;
+    const cssVars = new Map<string, string>();
+
+    (globalThis as { document?: unknown }).document = {
+      documentElement: {},
+    };
+    (globalThis as { getComputedStyle?: unknown }).getComputedStyle = () => ({
+      getPropertyValue: (name: string) => cssVars.get(name) ?? "",
+    });
+
+    try {
+      // Unset falls back gracefully
+      expect(readActiveFonts()).toEqual({
+        ui: "Inter Variable",
+        prose: "Newsreader Variable",
+        code: "SF Mono",
+      });
+
+      // Nested var() chain (default bundled style tokens)
+      cssVars.set("--font-ui-sans", '"Inter Variable", ui-sans-serif, sans-serif');
+      cssVars.set("--cds-font-sans", "var(--font-ui-sans)");
+      cssVars.set("--font-ui-serif", "'Newsreader Variable', Georgia, serif");
+      cssVars.set("--cds-font-voice", "var(--font-ui-serif)");
+      cssVars.set(
+        "--font-ui-mono",
+        '"SF Mono", "JetBrains Mono", ui-monospace, monospace',
+      );
+      cssVars.set("--cds-font-mono", "var(--cds-code-font, var(--font-ui-mono))");
+
+      expect(readActiveFonts()).toEqual({
+        ui: "Inter Variable",
+        prose: "Newsreader Variable",
+        code: "SF Mono",
+      });
+
+      // Active custom.css override with quoted font family names
+      cssVars.set(
+        "--cds-font-sans",
+        '"Anthropic Sans", var(--font-sans-fallbacks)',
+      );
+      cssVars.set(
+        "--cds-font-voice",
+        '"Anthropic Serif", ui-serif, Georgia, serif',
+      );
+      cssVars.set(
+        "--cds-code-font",
+        'ui-monospace, "JetBrains Mono", Menlo, monospace',
+      );
+
+      expect(readActiveFonts()).toEqual({
+        ui: "Anthropic Sans",
+        prose: "Anthropic Serif",
+        code: "JetBrains Mono",
+      });
+
+      // Direct generic-only stack returns first generic family; cyclic var() falls back cleanly
+      cssVars.set("--only-generic", "ui-monospace, monospace");
+      expect(resolveActivePrimaryFont("--only-generic", "SF Mono")).toBe(
+        "ui-monospace",
+      );
+      cssVars.set("--cycle-a", "var(--cycle-b)");
+      cssVars.set("--cycle-b", "var(--cycle-a)");
+      expect(resolveActivePrimaryFont("--cycle-a", "Fallback Sans")).toBe(
+        "Fallback Sans",
+      );
+      expect(USER_CUSTOM_CSS_LOADED_EVENT).toBe("mare:user-custom-css-loaded");
+    } finally {
+      if (prevDoc === undefined) {
+        delete (globalThis as { document?: unknown }).document;
+      } else {
+        (globalThis as { document?: unknown }).document = prevDoc;
+      }
+      if (prevGetComputedStyle === undefined) {
+        delete (globalThis as { getComputedStyle?: unknown }).getComputedStyle;
+      } else {
+        (globalThis as { getComputedStyle?: unknown }).getComputedStyle =
+          prevGetComputedStyle;
       }
     }
   });
